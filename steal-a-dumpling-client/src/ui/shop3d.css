@@ -9,8 +9,9 @@
 
 /* ---------------------------------------------------------------- Lucky Wheel */
 .wheel3d-back { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgba(10, 14, 30, 0.35); }
-.wheel3d { --d: min(64vh, 560px, 70vw); position: relative; display: flex; align-items: center; gap: 34px; animation: pop-in 0.2s ease-out; }
-.wheel3d-x { position: absolute; top: -6px; right: -70px; z-index: 3; }
+/* drawn at one design size; magnify.js zooms the whole popup to fill the screen it is on */
+.wheel3d { --d: 560px; position: relative; display: flex; align-items: center; gap: 34px; padding: 14px 76px 0 0; animation: pop-in 0.2s ease-out; }
+.wheel3d-x { position: absolute; top: 0; right: 0; z-index: 3; }
 .wheel3d-main { position: relative; display: flex; flex-direction: column; align-items: center; }
 .wheel3d-disc-wrap { position: relative; width: var(--d); height: var(--d); filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45)); }
 .wheel3d-disc { position: absolute; inset: 0; border-radius: 50%; }
@@ -33,7 +34,7 @@
 .wheel3d-pointer::after { content: ''; position: absolute; left: -12px; top: -30px; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 20px solid #fff6a8; }
 .wheel3d-title { margin-top: 16px; font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 40px; color: #fff; -webkit-text-stroke: 2px #14141a; paint-order: stroke fill; letter-spacing: 1px; }
 .wheel3d-spin {
-  margin-top: 8px; width: min(380px, 60vw); height: 96px; border: 4px solid #14141a; border-radius: 14px; cursor: pointer;
+  margin-top: 8px; width: 380px; max-width: 100%; height: 96px; border: 4px solid #14141a; border-radius: 14px; cursor: pointer;
   background: linear-gradient(#9cf86a, #3fc52c 55%, #2fa820); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45), 0 6px 0 #14141a;
   font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 62px; color: #fff; -webkit-text-stroke: 2.5px #14141a; paint-order: stroke fill;
 }
@@ -155,13 +156,15 @@
 .tr-grey { --c1: #e0e2e8; --c2: #8a8f98; }
 .tr-pink { --c1: #ffb0e8; --c2: #d84ab8; }
 
+/* upright screens: the spin packs go in a row under the wheel (sideways they stay beside it, which
+   uses a short screen's height best) */
+@media (orientation: portrait) {
+  .wheel3d { flex-direction: column; gap: 14px; padding: 0; }
+  .wheel3d-packs { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px; width: var(--d); }
+  .wheel3d-pack { flex: 1 1 160px; width: auto; height: 72px; }
+  .wheel3d-pack b { font-size: 22px; }
+}
 @media (max-width: 900px), (max-height: 560px) {
-  .wheel3d { flex-direction: column; gap: 10px; --d: min(52vh, 86vw); }
-  .wheel3d-packs { flex-direction: row; gap: 8px; }
-  .wheel3d-pack { width: auto; height: 64px; }
-  .wheel3d-pack b { font-size: 20px; }
-  .wheel3d-x { right: 0; top: 0; }
-  .wheel3d-spin { height: 66px; font-size: 42px; }
   .sell2-side { width: 130px; }
   .sell2-head h2, .pop-trail .pop-head h2 { font-size: 36px; }
   .trail-card { flex-basis: 230px; }
@@ -251,7 +254,7 @@
 /* upright phones: the World / Limited tabs sit in a row above the index (not over its title) */
 @media (max-width: 900px) and (orientation: portrait) {
   .pop-wrap:has(.index2) { flex-direction: column; align-items: center; gap: 6px; }
-  .pop-wrap:has(.index2) .index-tabs { position: static; order: -1; flex-direction: row; justify-content: center; padding-top: 0; zoom: var(--pop); }
+  .pop-wrap:has(.index2) .index-tabs { position: static; order: -1; flex-direction: row; justify-content: center; padding-top: 0; }
 }
 @media (max-height: 560px) and (orientation: landscape) {
   .pop-wrap:has(.index2) .index-tabs { padding-top: 0; }
