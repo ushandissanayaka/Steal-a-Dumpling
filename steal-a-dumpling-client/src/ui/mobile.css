@@ -60,12 +60,22 @@ html, body, .app, .viewport, .viewport canvas { touch-action: none; overscroll-b
 .joystick { scale: var(--touch); transform-origin: 0 100%; }
 .touch-btn { scale: var(--touch); transform-origin: 100% 100%; }
 
-/* popups: smaller on small screens, never taller or wider than the screen */
-.pop, .sell, .opened { zoom: var(--pop); }
+/* popups: sized to the screen, never taller or wider than it. Every popup (with its side buttons)
+   is zoomed as one by --pop, which magnify.js keeps in step with the window's size; sizes inside a
+   popup that follow the screen are divided by --pop, so they are in the popup's own zoomed units. */
+.pop-backdrop { overflow: hidden; }
+.pop-backdrop > * { zoom: var(--pop); }
 .pop { max-height: calc(92vh / var(--pop)); width: min(760px, calc(96vw / var(--pop))); }
 .pop.wide { width: min(980px, calc(96vw / var(--pop))); }
+.pop.offline { width: min(860px, calc(94vw / var(--pop))); }
 .sell { height: min(720px, calc(92vh / var(--pop))); width: min(1020px, calc(96vw / var(--pop))); }
-.opened { max-height: calc(92vh / var(--pop)); overflow-y: auto; }
+.opened { width: min(640px, calc(92vw / var(--pop))); max-height: calc(92vh / var(--pop)); overflow-y: auto; }
+.opened-grid { max-height: calc(50vh / var(--pop)); }
+.gift-pick { width: min(420px, calc(92vw / var(--pop))); max-height: calc(80vh / var(--pop)); }
+.pop-wrap { max-width: calc(98vw / var(--pop)); }
+.invite-list { max-height: calc(46vh / var(--pop)); }
+.index-list { max-height: calc(52vh / var(--pop)); }
+.sell2 { width: min(940px, calc(88vw / var(--pop))); height: min(620px, calc(84vh / var(--pop))); }
 
 /* ---------------------------------------------------------------- the top of the screen
    The forest banner, RUN!, the hatched-pet reveal and messages sit in ONE stack, one under the
@@ -158,12 +168,13 @@ html, body, .app, .viewport, .viewport canvas { touch-action: none; overscroll-b
   .pop-backdrop { padding-top: calc(var(--boxity-ui-top, 0px) + 100px + 62px * var(--ui)); place-items: start center; }
   .pop { max-height: calc((100vh - var(--boxity-ui-top, 0px) - 114px - 62px * var(--ui)) / var(--pop)); }
   .sell { height: min(720px, calc((100vh - var(--boxity-ui-top, 0px) - 114px - 62px * var(--ui)) / var(--pop))); }
+  .sell2 { height: min(620px, calc((100vh - var(--boxity-ui-top, 0px) - 114px - 62px * var(--ui)) / var(--pop))); }
 }
 
 /* short screens held sideways: the index's Normal / Limited tabs go back beside it (above it they
    would be pushed off the top of the screen) */
 @media (max-height: 560px) and (orientation: landscape) {
-  .index-tabs { position: static; flex-direction: column; padding-top: 0; zoom: var(--pop); }
+  .index-tabs { position: static; flex-direction: column; padding-top: 0; }
   .pop-wrap:has(.index-tabs) .pop { width: min(760px, calc((96vw - 90px) / var(--pop))); }
 }
 
