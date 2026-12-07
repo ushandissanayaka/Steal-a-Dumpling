@@ -56,7 +56,7 @@ export class Weather {
     this.scene = scene;
     this.snowK = 0;   // 0..1 how much snow is showing
     this.rainK = 0;   // 0..1 how stormy it is
-    this.want = 'snow';
+    this.want = 'day';
     this.flash = 0;   // lightning brightness, 0..1
     this.nextBolt = 6;
     this.onThunder = null; // (delaySeconds, loudness) => play the thunder
@@ -100,7 +100,7 @@ export class Weather {
   }
 
   set(kind) {
-    this.want = kind === 'rain' || kind === 'day' ? kind : 'snow'; // a sunny day: neither
+    this.want = kind === 'rain' ? 'rain' : 'day'; // no snow any more: clear skies unless it storms
   }
 
   update(dt, camera) {

@@ -56,6 +56,7 @@ const leaderboards = installLeaderboardReporter();
 // the save store (MongoDB on Boxity hosting) must be ready before players join
 await initStore();
 await refreshTop();
+setInterval(() => refreshTop().catch(() => {}), 60_000).unref(); // the saved top lists, kept fresh
 gameServer.listen(PORT).then(() => {
   console.log(`[server] Steal a Dumpling listening on :${PORT} (room "${ROOM_NAME}")`);
 });

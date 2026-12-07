@@ -60,7 +60,7 @@ export const PLOT = {
   treadmill: { x: 20, z: -18 }, // the biggest treadmill and its corner posts stay on the frame's floor
   penMinX: -156,
   penMaxX: -2,
-  penHalfZ: 22,
+  penHalfZ: 38, // wide pens: the frames stand close together round the ring, with more room inside each
 };
 // The belt of the treadmill, around PLOT.treadmill, in plot units.
 export const TREADMILL_BELT = { halfX: 4.8, backZ: 4.6, frontZ: 6.5, height: 1.23 };
