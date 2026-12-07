@@ -3,10 +3,9 @@ import { useUi, uiStore } from './store.js';
 import { DifficultyFace } from './popupIcons.jsx';
 import { useEffect, useState } from 'react';
 import { CratePopup, DragonPopup, FeedbackPopup, FusionPopup, GiftPicker, IndexPopup, InvitePopup, OfflinePopup, SellShopPopup, TrailsShopPopup, OpenedReveal, PetsPanel, RebirthPopup, SteamerPanel, ShopPopup, SideMenu, SpinPopup } from './Popups.jsx';
-import { SnowflakeArt } from './shopArt.jsx';
 import { EggArt } from './popupIcons.jsx';
 import { DIFFICULTY_COLOR, RARITY_COLOR, RULES, formatNumber } from '../shared/gameData.js';
-import { FRIEND_BOOST, FRIEND_MAX, PASSIVE_CASH, SNOWFLAKE_CATCH } from '../shared/progression.js';
+import { FRIEND_BOOST, FRIEND_MAX, PASSIVE_CASH } from '../shared/progression.js';
 
 // the objective's icon: a round dumpling (no eggs in this game)
 function EggIcon({ size = 44 }) {
@@ -107,31 +106,6 @@ function MoonIcon() {
       <circle cx="22" cy="40" r="4" fill="#b8c4e8" />
       <circle cx="32" cy="50" r="2.6" fill="#b8c4e8" />
     </svg>
-  );
-}
-
-// Now and then a big snowflake drifts down the screen: click it for Snowflakes.
-function FallingSnowflake({ onCatch }) {
-  const [flake, setFlake] = useState(null);
-  useEffect(() => {
-    let timer;
-    const next = () => {
-      timer = setTimeout(() => {
-        setFlake({ key: Date.now(), left: 10 + Math.random() * 75 });
-        timer = setTimeout(() => { setFlake(null); next(); }, 9000);
-      }, SNOWFLAKE_CATCH.everyMs + Math.random() * 20_000);
-    };
-    next();
-    return () => clearTimeout(timer);
-  }, []);
-  if (!flake) return null;
-  return (
-    <button
-      key={flake.key} type="button" className="falling-flake" style={{ left: `${flake.left}%` }} aria-label="Catch the snowflake"
-      onPointerDown={(e) => { e.stopPropagation(); onCatch(); setFlake(null); }}
-    >
-      <SnowflakeArt size={92} />
-    </button>
   );
 }
 
@@ -249,7 +223,6 @@ export default function Hud({ onDrop, onAction, onMute }) {
         </div>
       )}
 
-      {ui.weather?.kind === 'night' && <FallingSnowflake onCatch={() => ui.act('snowflake')} />}
       {ui.weather && <WeatherChip weather={ui.weather} />}
       <button type="button" className={`slow-mode${ui.slowMode ? ' on' : ''}`} onClick={() => uiStore.set({ slowMode: !ui.slowMode })}>
         <i /><span>Slow Mode</span>

@@ -138,33 +138,19 @@ export function SideMenu({ ui }) {
           {ui.steamer?.ready > 0 && <i className="dot">{ui.steamer.ready}</i>}
         </button>
       </div>
-      {meta && <BoostBar meta={meta} now={now} />}
+      {meta && <BoostBar meta={meta} />}
     </>
   );
 }
 
-const BOOST_SYMBOL = { cash: 'cash', treadmill: 'treadmill', walk: 'shoe', luck: 'clover' };
-
-function BoostBar({ meta, now }) {
-  const active = [...POTION_ORDER, 'luck'].filter((id) => left(meta, meta.boosts[id], now) > 0);
-  const server = SERVER_BOOST_ORDER.filter((id) => left(meta, meta.server?.[id], now) > 0);
-  if (!active.length && !server.length && !meta.rebirths && !meta.luckBank) return null;
+// Your lasting bonuses (rebirth cash, banked Lucky Dust). Timed potion / server boost countdowns
+// are not shown.
+function BoostBar({ meta }) {
+  if (!meta.rebirths && !meta.luckBank) return null;
   return (
     <div className="boost-bar">
       {meta.rebirths > 0 && <div className="boost rebirth-chip" title="Rebirth cash bonus"><RebirthArt size={22} /><b>x{rebirthCashMult(meta.rebirths)}</b></div>}
       {meta.luckBank > 0 && <div className="boost" title="Lucky Dust luck for your next dumplings"><DustBagArt size={30} color="#ffcf33" /><span>+{formatNumber(meta.luckBank)} Luck</span></div>}
-      {active.map((id) => (
-        <div key={id} className="boost" title={id === 'luck' ? 'x2 Luck' : POTIONS[id].name}>
-          <PotionArt color={id === 'luck' ? '#5fd63a' : POTIONS[id].color} symbol={BOOST_SYMBOL[id]} size={30} />
-          <span>{clock(left(meta, meta.boosts[id], now))}</span>
-        </div>
-      ))}
-      {server.map((id) => (
-        <div key={id} className="boost server" title={`${SERVER_BOOSTS[id].name} (everyone)`}>
-          <PassIcon icon={SERVER_BOOSTS[id].icon} size={30} />
-          <span>{clock(left(meta, meta.server[id], now))}</span>
-        </div>
-      ))}
     </div>
   );
 }

@@ -102,31 +102,55 @@ class Character {
     this.carriedGroup.visible = false;
   }
 
-  // Caught by a protector: knocked flat on the back where they land, lying there a few seconds, then
-  // springing back up on that very spot (no pieces: the whole character falls).
+  // Caught by a protector: thrown backwards head over heels with arms and legs flailing, landing flat
+  // on the back and lying there limp like a ragdoll for a few seconds, then springing back up on
+  // that very spot.
   knockDown(seconds) {
     this.downT = 0;
     this.downFor = seconds;
+    this.downSeed = Math.random() * 6;
+    this.avatar.ragdoll = { t: 0, total: seconds, seed: this.downSeed };
   }
 
   updateDown(dt) {
     if (this.downFor === undefined) return;
     this.downT += dt;
     const t = this.downT, total = this.downFor;
-    const FALL = 0.32, RISE = 0.5;
-    let tilt;
-    if (t < FALL) { const k = t / FALL; tilt = k * k; }                    // tipping over backwards
-    else if (t < total - RISE) tilt = 1 + Math.sin((t - FALL) * 9) * Math.exp(-(t - FALL) * 5) * 0.08; // a little bounce on landing
-    else tilt = Math.max(0, 1 - (t - (total - RISE)) / RISE);              // up again
-    this.avatar.root.rotation.x = -1.45 * tilt;
-    this.avatar.root.position.y = Math.sin(tilt * Math.PI / 2) * 0.55;    // (lying on the floor, not in it)
+    const FLY = 0.62, RISE = 0.5;
+    const root = this.avatar.root;
+    const roll = this.downSeed > 3 ? 1 : -1;
+    if (this.avatar.ragdoll) this.avatar.ragdoll.t = t;
+    let tilt, spin = 0, lift = 0, twist = 0;
+    if (t < FLY) {
+      // a full backflip on the way down, tossed up and twisting a little
+      const k = t / FLY, ease = 1 - (1 - k) ** 2;
+      tilt = ease;
+      spin = ease * Math.PI * 2;
+      lift = Math.sin(k * Math.PI) * 2.2;
+      twist = Math.sin(k * Math.PI) * 0.6 * roll;
+    } else if (t < total - RISE) {
+      // landed: a bounce, then lying still, rolled a bit onto one side
+      const s = t - FLY;
+      tilt = 1;
+      lift = Math.abs(Math.sin(s * 10)) * Math.exp(-s * 6) * 0.9;
+      twist = 0.22 * roll * Math.min(1, s * 4);
+    } else {
+      const k = (t - (total - RISE)) / RISE;
+      tilt = Math.max(0, 1 - k);
+      twist = 0.22 * roll * (1 - k);
+    }
+    root.rotation.x = -1.45 * tilt - spin;
+    root.rotation.z = twist;
+    root.position.y = Math.sin(tilt * Math.PI / 2) * 0.55 + lift; // (lying on the floor, not in it)
     const up = t > total - RISE ? (t - (total - RISE)) / RISE : 0;
-    this.avatar.root.scale.setScalar(1 + Math.sin(up * Math.PI) * 0.12);    // a hop as they spring up
+    root.scale.setScalar(1 + Math.sin(up * Math.PI) * 0.12);       // a hop as they spring up
     if (t >= total) {
-      this.avatar.root.rotation.x = 0;
-      this.avatar.root.position.y = 0;
-      this.avatar.root.scale.setScalar(1);
+      root.rotation.x = 0;
+      root.rotation.z = 0;
+      root.position.y = 0;
+      root.scale.setScalar(1);
       this.downFor = undefined;
+      this.avatar.ragdoll = null;
     }
   }
 

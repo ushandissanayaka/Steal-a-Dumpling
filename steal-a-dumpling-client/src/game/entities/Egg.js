@@ -12,12 +12,14 @@ const LUCK_GREEN = '#7dff3f';
 let eggGeometry = null;
 function geometry() {
   if (!eggGeometry) {
-    const points = [];
-    for (let i = 0; i <= 18; i++) {
-      const t = (i / 18) * Math.PI;
-      // wider at the bottom than at the top
-      points.push(new THREE.Vector2(Math.sin(t) * (1 - 0.2 * Math.cos(t) * -1) * 0.82, -Math.cos(t) * 1.1 + 1.1));
+    // a round dumpling (no eggs in this game): a flat-bottomed bun with a little pinched knot on top
+    const points = [new THREE.Vector2(0, 0)];
+    for (let i = 0; i <= 16; i++) {
+      const t = (i / 16) * (Math.PI / 2);
+      points.push(new THREE.Vector2(Math.cos(t) * 1.15, 0.12 + Math.sin(t) * 1.05));
     }
+    points.push(new THREE.Vector2(0.16, 1.2), new THREE.Vector2(0.2, 1.34), new THREE.Vector2(0.1, 1.44), new THREE.Vector2(0, 1.46));
+    points[1] = new THREE.Vector2(1.05, 0);
     eggGeometry = new THREE.LatheGeometry(points, 24);
     eggGeometry.computeVertexNormals();
   }
