@@ -18,7 +18,8 @@
 .prompt-key em { position: relative; font-style: normal; }
 .prompt-key-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#ffe066, #ffb21f); }
 /* the egg pick-up prompt is bigger than the others, so it is easy to see */
-.prompt.hold { gap: 12px; }
+/* drawn well below the box, so it never sits on top of the box's own sign ("HOLD E TO STEAL THE DUMPLING") */
+.prompt.hold { gap: 12px; transform: translate(-50%, calc(-50% + 130px)); }
 .prompt.hold .prompt-key { width: 58px; height: 58px; border-radius: 11px; border-width: 3px; font-size: 32px; }
 .prompt.hold .prompt-text small { font-size: 20px; }
 .prompt.hold .prompt-text b { font-size: 30px; }

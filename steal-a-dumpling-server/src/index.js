@@ -10,6 +10,7 @@ import { legionWebhookRouter } from './webhooks/legionWebhook.js';
 import { initStore, closeStore, refreshTop, topProfiles } from './game/profiles.js';
 import { installStatReporter } from './game/statReporter.js';
 import { installLeaderboardReporter } from './game/leaderboardReporter.js';
+import { installRoomReporter } from './game/roomReporter.js';
 import { ROOM_NAME } from './shared/gameData.js';
 
 const { Server, matchMaker } = colyseus;
@@ -59,6 +60,7 @@ await refreshTop();
 setInterval(() => refreshTop().catch(() => {}), 60_000).unref(); // the saved top lists, kept fresh
 gameServer.listen(PORT).then(() => {
   console.log(`[server] Steal a Dumpling listening on :${PORT} (room "${ROOM_NAME}")`);
+  installRoomReporter(); // "Playing now" and "Open Rooms" on the Boxity game page
 });
 
 async function shutdown() {

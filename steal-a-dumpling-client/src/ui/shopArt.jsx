@@ -18,13 +18,27 @@ export function Badge({ text = 'x2', x = 44, y = 54, size = 16, color = '#ffd21f
 
 const Shine = ({ d }) => <path d={d} fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.8" />;
 
+// A round dumpling (this game has no eggs): a soft bun with pleats pinched on top. Drawn in a 48 box,
+// placed with x / y (top-left) and s (scale).
+function Dumpling({ fill, x = 0, y = 0, s = 64 / 48, face = true }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M6 34c0-12 8-22 18-22s18 10 18 22c0 6-8 9-18 9S6 40 6 34z" fill={fill} stroke={K} strokeWidth="2.4" />
+      <path d="M17 15c2 3 3 6 3 9M24 12v11M31 15c-2 3-3 6-3 9" stroke={K} strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.55" />
+      <circle cx="24" cy="12" r="3" fill={fill} stroke={K} strokeWidth="2" />
+      {face && <><circle cx="18" cy="32" r="1.8" fill={K} /><circle cx="30" cy="32" r="1.8" fill={K} /><path d="M21 36q3 3 6 0" stroke={K} strokeWidth="1.8" fill="none" strokeLinecap="round" /></>}
+      <ellipse cx="14" cy="24" rx="3" ry="5" fill="#fff" opacity="0.6" transform="rotate(30 14 24)" />
+    </g>
+  );
+}
+
 // ------------------------------------------------------------------ potions (power-ups)
 
 const SYMBOLS = {
   cash: <g><rect x="22" y="36" width="20" height="11" rx="1.5" fill="#3fcf4b" stroke={K} strokeWidth="1.8" transform="rotate(-12 32 41)" /><text x="32" y="45" textAnchor="middle" fontSize="9" fontWeight="800" fill="#14541a" transform="rotate(-12 32 41)">$</text></g>,
   treadmill: <g><path d="M20 46 L42 46 L44 42 L24 42 Z" fill="#e4e6ea" stroke={K} strokeWidth="1.8" /><path d="M38 42 L40 32 L44 32" fill="none" stroke="#e4e6ea" strokeWidth="2.6" /><path d="M38 42 L40 32 L44 32" fill="none" stroke={K} strokeWidth="0.8" /></g>,
   shoe: <path d="M20 46 L22 36 L29 37 L31 41 L42 42 C44 43 44 47 42 47 L21 47 Z" fill="#fff" stroke={K} strokeWidth="1.8" />,
-  egg: <g><ellipse cx="32" cy="41" rx="7" ry="8.5" fill="#fff" stroke={K} strokeWidth="1.8" /><path d="M32 45 V37 M28.5 40 L32 36.5 L35.5 40" stroke="#ffb21f" strokeWidth="2.4" fill="none" strokeLinecap="round" /></g>,
+  egg: <Dumpling fill="#fff" x={22} y={28} s={20 / 48} face={false} />,
   clover: <g fill="#5fd63a" stroke={K} strokeWidth="1.6"><circle cx="29" cy="38" r="4" /><circle cx="35" cy="38" r="4" /><circle cx="32" cy="43" r="4" /></g>,
 };
 
@@ -231,9 +245,7 @@ export function RainbowEggArt({ size = 64 }) {
           {['#ff4a4a', '#ffcf33', '#5fd63a', '#35a8ff', '#c84aff'].map((c, i) => <stop key={c} offset={i / 4} stopColor={c} />)}
         </linearGradient>
       </defs>
-      <path d="M32 4 C18 4 8 26 8 40 A24 22 0 0 0 56 40 C56 26 46 4 32 4 Z" fill="url(#rbw)" stroke={K} strokeWidth={W} />
-      <path d="M20 22 L28 26 L24 32 L34 30" stroke={K} strokeWidth="1.8" fill="none" />
-      <Shine d="M16 36 C16 26 20 18 25 12" />
+      <Dumpling fill="url(#rbw)" x={-2} y={-6} />
       <path d="M44 6 L56 0 L52 10 Z" fill="#ff3a3a" stroke={K} strokeWidth="1.6" />
       <circle cx="46" cy="52" r="10" fill="#c84aff" stroke={K} strokeWidth="2" />
       <text x="46" y="56" textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff" stroke={K} strokeWidth="1.4" paintOrder="stroke">2%</text>
@@ -258,9 +270,7 @@ export function FlaskArt({ size = 64 }) {
 export function GoldEggArt({ size = 64 }) {
   return (
     <Svg size={size}>
-      <path d="M32 4 C18 4 8 26 8 40 A24 22 0 0 0 56 40 C56 26 46 4 32 4 Z" fill="#ffcf33" stroke={K} strokeWidth={W} />
-      {[16, 26, 36, 46].map((y) => <path key={y} d={`M${12 + (y < 20 ? 8 : 0)} ${y} H${52 - (y < 20 ? 8 : 0)}`} stroke="#e8a81f" strokeWidth="2.4" />)}
-      <Shine d="M16 36 C16 26 20 18 25 12" />
+      <Dumpling fill="#ffcf33" y={-6} />
       <Badge text="x2" x={44} y={58} size={18} />
     </Svg>
   );
@@ -285,7 +295,7 @@ export function CloudEggsArt({ size = 64 }) {
       {[[18, 44], [32, 50], [46, 42]].map(([x, y], i) => (
         <g key={i}>
           <path d={`M${x} 30 V${y - 8}`} stroke="#8a8e98" strokeWidth="1.4" />
-          <ellipse cx={x} cy={y} rx="6" ry="7.5" fill="#8cf55a" stroke={K} strokeWidth="2" />
+          <Dumpling fill="#8cf55a" x={x - 8} y={y - 11} s={16 / 48} face={false} />
         </g>
       ))}
       <Badge text="x2" x={50} y={62} size={15} />
@@ -381,8 +391,7 @@ export function EggIconArt({ size = 48, color = '#ffb21f', color2 = '#ff6a1a' })
   return (
     <Svg size={size}>
       <defs><linearGradient id={`egg-${color}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} /><stop offset="1" stopColor={color2} /></linearGradient></defs>
-      <path d="M32 4 C18 4 8 26 8 40 A24 22 0 0 0 56 40 C56 26 46 4 32 4 Z" fill={`url(#egg-${color})`} stroke={K} strokeWidth={W} />
-      <Shine d="M16 36 C16 26 20 18 25 12" />
+      <Dumpling fill={`url(#egg-${color})`} y={-4} />
     </Svg>
   );
 }

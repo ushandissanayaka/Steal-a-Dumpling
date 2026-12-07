@@ -109,6 +109,9 @@ export class BloxityAvatar {
     this.bones = {};      // name -> bone
     this.bind = {};       // name -> { p, q, s }
     this.lateral = {};    // name -> local axis matching model X
+    this.forward = {};    // name -> local axis matching model Z (spreads a limb out sideways)
+    this.side = {};       // name -> +1 / -1: which side of the body the bone sits on
+    this.ragdoll = null;  // knocked down by a protector: { t, total, seed } (limbs flail, then lie sprawled)
     this.restInverse = {};
     this.attachments = {}; // key -> object or [left, right]
     this.pairs = [];
@@ -164,6 +167,8 @@ export class BloxityAvatar {
       this.restInverse[bone.name] = rest.clone().invert();
       rest.decompose(_p, _q, _s);
       this.lateral[bone.name] = AX_X.clone().applyQuaternion(_q.clone().invert()).normalize();
+      this.forward[bone.name] = AX_Z.clone().applyQuaternion(_q.clone().invert()).normalize();
+      this.side[bone.name] = Math.sign(_p.x) || (/L/.test(bone.name.replace(/^Leg|^Arm/, '')) ? 1 : -1);
     }
     // leaf bones are not always part of skeleton.bones
     model.traverse((o) => {
@@ -259,6 +264,8 @@ export class BloxityAvatar {
       this.bones[o.name] = o;
       this.bind[o.name] = { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() };
       this.lateral[o.name] = AX_X.clone();
+      this.forward[o.name] = AX_Z.clone();
+      this.side[o.name] = Math.sign(o.position.x) || 1;
     }
     this.model = model;
     this.fallback = true;
@@ -504,6 +511,66 @@ export class BloxityAvatar {
     b.quaternion.multiply(_qa.setFromAxisAngle(ax, angle));
   }
 
+  // a limb swung out to its own side (away from the body)
+  _spread(name, angle) {
+    const b = this.bones[name];
+    const ax = this.forward[name];
+    if (!b || !ax || !angle) return;
+    b.quaternion.multiply(_qa.setFromAxisAngle(ax, angle * (this.side[name] || 1)));
+  }
+
+  // Knocked down by a protector: while flying back the arms windmill and the legs kick wildly, then
+  // the body lands and lies sprawled like a ragdoll (arms flung out, legs apart, head lolled to one
+  // side, a few twitches), and everything eases back to normal as they get up.
+  _ragdollPose() {
+    const r = this.ragdoll;
+    const { t, total, seed } = r;
+    const FLY = 0.62, SETTLE = 0.3, RISE = 0.5;
+    const f = t * 17 + seed;
+    // the wild flailing in the air
+    const flail = {
+      armL: -1.4 + Math.sin(f) * 1.6, armR: -1.4 + Math.sin(f * 1.17 + 2.1) * 1.6,
+      armLs: 1.0 + Math.sin(f * 0.9) * 0.6, armRs: 1.0 + Math.sin(f * 1.05 + 1.3) * 0.6,
+      elbowL: Math.sin(f * 1.4) * 1.1, elbowR: Math.sin(f * 1.3 + 0.7) * 1.1,
+      legL: Math.sin(f * 1.1 + 0.4) * 1.2, legR: -Math.sin(f * 0.97 + 1.6) * 1.2,
+      legLs: 0.45 + Math.sin(f * 0.8) * 0.25, legRs: 0.45 + Math.sin(f * 0.85 + 2) * 0.25,
+      kneeL: Math.abs(Math.sin(f * 1.2)) * 1.2, kneeR: Math.abs(Math.sin(f * 1.25 + 1)) * 1.2,
+      neck: Math.sin(f * 0.7) * 0.5, neckRoll: Math.sin(f * 0.6 + 1) * 0.4,
+    };
+    // lying flat, limp: arms flung out, one knee up a little, head fallen to the side
+    const twitch = t > FLY ? Math.sin(t * 23 + seed) * Math.exp(-(t - FLY) * 3) * 0.35 : 0;
+    const lean = seed > 3 ? 1 : -1;
+    const limp = {
+      armL: -0.5 + twitch, armR: -0.2 - twitch * 0.6, armLs: 1.45, armRs: 1.25,
+      elbowL: 0.35, elbowR: -0.25,
+      legL: -0.25, legR: 0.1 + twitch * 0.5, legLs: 0.5, legRs: 0.35,
+      kneeL: 0.55, kneeR: 0.15,
+      neck: 0.25, neckRoll: 0.55 * lean,
+    };
+    let mix; // 0 = flailing, 1 = limp
+    if (t < FLY) mix = 0;
+    else mix = Math.min(1, (t - FLY) / SETTLE);
+    const e = mix * mix * (3 - 2 * mix);
+    const w = t > total - RISE ? Math.max(0, 1 - (t - (total - RISE)) / RISE) : 1; // easing back up
+    const v = (k) => (flail[k] + (limp[k] - flail[k]) * e) * w;
+    this._swing('ArmL_Offset', v('armL'));
+    this._swing('ArmR_Offset', v('armR'));
+    this._spread('ArmL_Offset', v('armLs'));
+    this._spread('ArmR_Offset', v('armRs'));
+    this._swing('ArmL2', v('elbowL'));
+    this._swing('ArmR2', v('elbowR'));
+    this._swing('LegL_Offset', v('legL'));
+    this._swing('LegR_Offset', v('legR'));
+    this._spread('LegL_Offset', v('legLs'));
+    this._spread('LegR_Offset', v('legRs'));
+    this._swing('LegL2', v('kneeL'));
+    this._swing('LegR2', v('kneeR'));
+    if (this.bones.Neck1) {
+      this.bones.Neck1.quaternion.multiply(_qa.setFromAxisAngle(this.lateral.Neck1 || AX_X, v('neck')));
+      this.bones.Neck1.quaternion.multiply(_qa.setFromAxisAngle(this.forward.Neck1 || AX_Z, v('neckRoll')));
+    }
+  }
+
   update(dt) {
     if (!this.model) return;
     this.time += dt;
@@ -548,7 +615,10 @@ export class BloxityAvatar {
     }
     if (this.backTool) this.backTool.visible = !(this.tool?.visible);
 
-    if (anim === 'walk' || anim === 'run') {
+    if (this.ragdoll) {
+      this.emote = null;
+      this._ragdollPose();
+    } else if (anim === 'walk' || anim === 'run') {
       const k = Math.min(1.4, 0.55 + this.speed / 22);
       this.walkPhase += dt * (6 + this.speed * 0.35);
       const s = Math.sin(this.walkPhase) * k;
@@ -605,7 +675,7 @@ export class BloxityAvatar {
       }
     }
 
-    if (this.holdK > 0.001) {
+    if (this.holdK > 0.001 && !this.ragdoll) {
       const bob = this.anim === 'walk' ? Math.sin(this.walkPhase * 2) * 0.06 : 0;
       this._swing('ArmL_Offset', (HOLD_ARM_ANGLE + bob) * this.holdK);
       this._swing('ArmR_Offset', (HOLD_ARM_ANGLE + bob) * this.holdK);
