@@ -1,0 +1,216 @@
+﻿.hud { position: absolute; inset: 0; pointer-events: none; font-family: 'Fredoka', sans-serif; color: #fff; }
+
+.objective {
+  position: absolute; bottom: 200px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px; padding: 8px 56px; white-space: nowrap;
+  background: linear-gradient(90deg, transparent, rgba(20, 20, 26, 0.68) 16%, rgba(20, 20, 26, 0.68) 84%, transparent);
+  font-size: clamp(18px, 2.9vw, 38px); font-weight: 700; letter-spacing: 0.5px;
+  -webkit-text-stroke: 1.5px #14141a; paint-order: stroke fill;
+}
+
+.prompt { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7); }
+.prompt-key { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: rgba(20, 20, 26, 0.86); border: 2px solid #fff; font-weight: 700; font-size: 21px; }
+.prompt-text { display: flex; flex-direction: column; line-height: 1.05; }
+.prompt-text small { font-size: 14px; font-weight: 600; }
+.prompt-text b { font-size: 21px; font-weight: 700; }
+/* hold E to pick up: the key fills from the bottom and a bar fills under the text */
+.prompt-key { position: relative; overflow: hidden; }
+.prompt-key em { position: relative; font-style: normal; }
+.prompt-key-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#ffe066, #ffb21f); }
+/* the egg pick-up prompt is bigger than the others, so it is easy to see */
+.prompt.hold { gap: 12px; }
+.prompt.hold .prompt-key { width: 58px; height: 58px; border-radius: 11px; border-width: 3px; font-size: 32px; }
+.prompt.hold .prompt-text small { font-size: 20px; }
+.prompt.hold .prompt-text b { font-size: 30px; }
+.prompt.hold .prompt-bar { width: 180px; height: 13px; border-radius: 7px; }
+.prompt-bar { display: block; width: 120px; height: 9px; margin-top: 4px; border-radius: 5px; overflow: hidden; background: rgba(20, 20, 26, 0.86); border: 2px solid #fff; }
+.prompt-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffe066, #ffb21f); }
+
+.carry { position: absolute; right: 26%; bottom: 13%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.carry-count { display: flex; align-items: center; gap: 8px; font-size: 36px; font-weight: 700; -webkit-text-stroke: 1.5px #14141a; paint-order: stroke fill; }
+.carry-drop {
+  position: relative; display: grid; place-items: center; width: 74px; height: 74px; padding: 0; cursor: pointer; pointer-events: auto;
+  background: #d81f4b; border: 3px solid #14141a; border-radius: 10px;
+}
+.carry-drop kbd {
+  position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%);
+  width: 30px; height: 30px; line-height: 28px; border-radius: 6px; background: #1d3b2a; color: #fff; font-family: inherit; font-size: 17px;
+}
+
+.reveal {
+  position: absolute; top: 28%; left: 50%; transform: translateX(-50%); text-align: center;
+  display: flex; flex-direction: column; animation: reveal-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1);
+  -webkit-text-stroke: 2px #14141a; paint-order: stroke fill; font-weight: 700;
+}
+.reveal small { font-size: 26px; }
+.reveal b { font-size: 76px; line-height: 1.02; }
+.reveal span { font-size: 32px; }
+@keyframes reveal-in { from { transform: translateX(-50%) scale(0.4); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+.reveal em { font-style: normal; font-size: 34px; color: #7dff3f; }
+
+.stats { position: absolute; left: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 4px; }
+.stat { display: flex; align-items: center; gap: 8px; font-weight: 700; -webkit-text-stroke: 1.5px #14141a; paint-order: stroke fill; }
+.stat > span { font-size: 54px; }
+.stat-icon { position: relative; display: grid; }
+.stat-plus {
+  position: absolute; right: -6px; bottom: -6px; width: 28px; height: 28px; padding: 0; border: 3px solid #14141a; border-radius: 7px;
+  background: linear-gradient(#8cf55a, #3fbf2c); color: #fff; font: 800 24px/18px 'Fredoka', sans-serif; cursor: pointer; pointer-events: auto;
+  -webkit-text-stroke: 1px #14141a; paint-order: stroke fill;
+}
+.stat.cash span { color: #7dff3f; }
+.stat small { font-size: 36px; color: #7dff3f; }
+
+.run-banner {
+  position: absolute; top: 22%; left: 50%; transform: translateX(-50%); padding: 4px 34px; border-radius: 12px;
+  background: #e8173e; border: 4px solid #fff; font-size: 54px; font-weight: 700; letter-spacing: 2px;
+  -webkit-text-stroke: 2px #14141a; paint-order: stroke fill; animation: run-pulse 0.45s ease-in-out infinite alternate;
+}
+@keyframes run-pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
+
+/* entering a forest: its name and difficulty face, and the recommended speed */
+.zone-banner {
+  position: absolute; top: 2%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 60px 12px; background: linear-gradient(90deg, transparent, rgba(20, 22, 30, 0.55) 18%, rgba(20, 22, 30, 0.55) 82%, transparent);
+  font-weight: 800; -webkit-text-stroke: 2.5px #14141a; paint-order: stroke fill; white-space: nowrap;
+  animation: slide-in 0.35s ease-out, fade-out 0.5s ease-in 3.4s forwards;
+}
+.zone-title { display: flex; align-items: center; gap: 16px; }
+.zone-title b { font-size: 92px; line-height: 1; color: var(--zc); font-style: italic; -webkit-text-stroke: 4px #14141a; }
+.zone-rec { display: flex; align-items: center; gap: 10px; }
+.zone-rec span { font-size: 54px; color: #fff; }
+.zone-rec svg { width: 64px; height: 64px; }
+.zone-rec em { font-style: normal; font-size: 54px; color: #35d0ff; }
+@keyframes slide-in { from { transform: translate(-50%, -20px); } to { transform: translate(-50%, 0); } }
+@keyframes fade-out { to { opacity: 0; } }
+
+.toast {
+  position: absolute; top: 34%; left: 50%; transform: translateX(-50%); font-size: 40px; font-weight: 700; white-space: nowrap;
+  -webkit-text-stroke: 2px #14141a; paint-order: stroke fill; animation: slide-in 0.3s ease-out, fade-out 0.4s ease-in 1.5s forwards;
+}
+
+.shop-backdrop { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); pointer-events: auto; }
+.shop { width: min(760px, 94vw); border: 4px solid #14141a; border-radius: 14px; overflow: hidden; background: #2a1b3d; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+.shop-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: linear-gradient(#b05cff, #7b2fd6); }
+.shop-head h2 { margin: 0; font-size: 32px; -webkit-text-stroke: 1.5px #14141a; paint-order: stroke fill; }
+.shop-close { width: 40px; height: 40px; border-radius: 8px; border: 3px solid #14141a; background: #e8173e; color: #fff; font: 700 22px 'Fredoka', sans-serif; cursor: pointer; }
+.shop-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; padding: 14px; }
+.shop-card { display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 10px; background: linear-gradient(#f4f4f6, #d9dbe0); border: 3px solid #14141a; color: #14141a; }
+.shop-card-name { font-size: 17px; font-weight: 700; }
+.shop-card-rarity { font-size: 13px; font-weight: 700; -webkit-text-stroke: 0.6px #14141a; }
+.shop-card-power { width: 100%; margin: 4px 0; padding: 2px 0; border-radius: 6px; background: #3b3f48; color: #fff; text-align: center; font-weight: 700; font-size: 15px; }
+.shop-btn { width: 100%; padding: 6px 0; border-radius: 8px; border: 3px solid #14141a; font: 700 17px 'Fredoka', sans-serif; color: #fff; cursor: pointer; -webkit-text-stroke: 0.8px #14141a; paint-order: stroke fill; }
+.shop-btn.buy { background: linear-gradient(#8ff05a, #44c22b); }
+.shop-btn.buy.poor { background: linear-gradient(#9aa0a8, #6d737b); cursor: not-allowed; }
+.shop-btn.equip { background: linear-gradient(#5cc8ff, #2b8fe2); }
+.shop-btn.equipped { background: linear-gradient(#c9ced6, #9aa0a8); cursor: default; }
+
+.perf { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; padding: 4px 10px; border-radius: 8px;
+  background: rgba(16, 18, 26, 0.6); font-size: 13px; font-weight: 600; color: #dfe6ee; }
+.perf b { color: #7dff3f; }
+.perf-fair b { color: #ffd21f; }
+.perf-poor b { color: #ff6a5c; }
+.perf-unstable b { color: #ff6a5c; }
+
+/* slow mode: walk at half speed */
+.slow-mode {
+  position: absolute; left: 14px; top: calc(36% + 214px); display: flex; align-items: center; gap: 10px; padding: 0;
+  border: none; background: none; color: #fff; cursor: pointer; pointer-events: auto; font-family: inherit;
+}
+.slow-mode i { width: 74px; height: 40px; border: 3px solid #14141a; border-radius: 8px; background: linear-gradient(90deg, #e8293c 50%, #3a7a2a 50%); }
+.slow-mode.on i { background: linear-gradient(90deg, #3a3d45 50%, #5ff04a 50%); }
+.slow-mode span { font-size: 24px; font-weight: 800; -webkit-text-stroke: 1.2px #14141a; paint-order: stroke fill; }
+
+/* top right: the player's name, picture, sound and Gems (never top-left: Boxity's toolbar is there) */
+.profile-card {
+  position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 10px; padding: 5px 16px 5px 5px;
+  border-radius: 30px; background: rgba(28, 30, 36, 0.86); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); pointer-events: auto;
+}
+.profile-pfp { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #3a3d45; }
+.profile-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 22px; font-weight: 800; font-style: italic; color: #fff; }
+.profile-sound { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: none; border-radius: 50%; background: transparent; cursor: pointer; }
+.profile-sound:hover { background: rgba(255, 255, 255, 0.1); }
+.profile-split { width: 2px; height: 26px; background: rgba(255, 255, 255, 0.18); }
+.profile-gems { min-width: 18px; font-size: 21px; font-weight: 800; font-style: italic; color: #fff; }
+@media (max-width: 640px) {
+  .profile-card { top: calc(var(--boxity-ui-top, 0px) + 6px); }
+  .profile-name { max-width: 120px; font-size: 17px; }
+}
+
+/* ---------------------------------------------------------------- reference-style HUD */
+/* bottom left: friend boost, speed (and its multiplier), cash */
+.stats { gap: 0; }
+.stat > span { font-size: 40px; }
+.stat svg { width: 52px; height: 52px; }
+.stat small { font-size: 26px; }
+.stat small.mult { color: #fff; font-style: italic; font-size: 26px; }
+.friend-boost { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; font-style: italic; color: #ffd8a8; -webkit-text-stroke: 1.2px #14141a; paint-order: stroke fill; }
+.fb-plus {
+  width: 28px; height: 28px; padding: 0; border: 2px solid #14141a; border-radius: 6px; background: linear-gradient(#8cf55a, #3fbf2c);
+  color: #fff; font: 800 22px/20px 'Fredoka', sans-serif; cursor: pointer; pointer-events: auto; -webkit-text-stroke: 1px #14141a; paint-order: stroke fill;
+}
+
+/* a snowflake drifting down: click to catch */
+.falling-flake {
+  position: absolute; top: -110px; z-index: 5; padding: 0; border: none; background: none; cursor: pointer; pointer-events: auto;
+  animation: flake-fall 9s linear forwards; filter: drop-shadow(0 0 8px #bff4ff);
+}
+@keyframes flake-fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(40px, 50vh) rotate(180deg); }
+  100% { transform: translate(-20px, 105vh) rotate(360deg); }
+}
+.hud .objective { bottom: auto; top: 8px; transform-origin: 50% 0; font-size: clamp(16px, 2.2vw, 30px); padding: 4px 60px; }
+.zone-banner { top: 56px; }
+
+/* the weather and its countdown, under the profile card */
+.weather-chip {
+  position: absolute; top: 66px; right: 14px; display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 6px; border-radius: 20px;
+  background: rgba(28, 40, 60, 0.75); font-size: 18px; font-weight: 800; color: #e8fbff;
+}
+.weather-chip.rain { background: rgba(30, 32, 40, 0.85); color: #b8ccff; }
+.weather-chip span { font-weight: 700; color: #fff; opacity: 0.85; }
+
+/* the weather, bottom right (like "NIGHT IN 4:39"): the weather now, and when the next one comes */
+.weather-chip {
+  top: auto; bottom: 46px; right: 16px; gap: 8px; padding: 0; border-radius: 0; background: none;
+}
+.weather-chip.rain { background: none; }
+.weather-chip svg { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.weather-text { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.weather-text small { font-size: 15px; font-weight: 800; font-style: italic; color: #e8fbff; -webkit-text-stroke: 1px #14141a; paint-order: stroke fill; }
+.weather-chip.rain .weather-text small { color: #b8ccff; }
+.weather-text b {
+  font-size: 34px; font-weight: 800; letter-spacing: 0.5px; color: #ffb52a;
+  background: linear-gradient(#ffe066, #ff9a1a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 0 #14141a) drop-shadow(2px 0 0 #14141a) drop-shadow(-2px 0 0 #14141a) drop-shadow(0 2px 0 #14141a) drop-shadow(0 -2px 0 #14141a) drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
+}
+.weather-chip.day .weather-text small { color: #ffe9a8; }
+
+/* chased by an egg protector: the edges of the screen turn red and pulse (the middle stays clear) */
+.chase-vignette {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(255, 0, 0, 0) 55%, rgba(220, 20, 30, 0.28) 85%, rgba(200, 0, 20, 0.5) 100%);
+  animation: chase-in 0.35s ease-out, chase-pulse 0.9s ease-in-out 0.35s infinite alternate;
+}
+@keyframes chase-in { from { opacity: 0; } }
+@keyframes chase-pulse { from { opacity: 0.75; } to { opacity: 1; } }
+
+/* a short tip for new players, just above the bottom bar */
+.tip {
+  position: absolute; left: 50%; bottom: calc(190px * var(--ui, 1)); transform: translateX(-50%); max-width: min(620px, 86vw);
+  padding: 8px 18px; border-radius: 12px; background: rgba(20, 22, 30, 0.82); border: 2px solid #ffd21f;
+  color: #fff; font-size: clamp(14px, 1.7vw, 20px); font-weight: 700; text-align: center; pointer-events: none;
+  animation: tip-in 0.3s ease-out, fade-out 0.5s ease-in 4.5s forwards;
+}
+@keyframes tip-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+.weather-chip.night .weather-text small { color: #c8d4ff; }
+
+/* the speed stat pulses green-blue each time it goes up (running on the treadmill) */
+.count-up { display: inline-block; }
+.count-up.bump { animation: count-bump 0.55s ease-out; }
+@keyframes count-bump {
+  0% { transform: scale(1); color: inherit; }
+  25% { transform: scale(1.35); color: #6ff0ff; text-shadow: 0 0 10px #35b8ff; }
+  100% { transform: scale(1); color: inherit; }
+}

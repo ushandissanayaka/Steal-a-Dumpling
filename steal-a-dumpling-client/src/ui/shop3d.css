@@ -1,0 +1,281 @@
+/* The Starting Place's shop popups in their 3D style: the Lucky Wheel (a big glossy wheel with a
+   3D picture, name and chance on every slice, and spin packs to buy), Sell Dumplings and the Trail
+   Shop (glossy rarity cards with 3D runners). Everything is bought with in-game cash. */
+
+.art-pic { display: block; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.35)); pointer-events: none; }
+.art-wait { display: block; border-radius: 50%; background: radial-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 70%); animation: art-wait 1s ease-in-out infinite alternate; }
+@keyframes art-wait { from { opacity: 0.3; } to { opacity: 0.8; } }
+.txt3d { font-family: "Luckiest Guy", "Fredoka", sans-serif; color: #fff; -webkit-text-stroke: 2px #14141a; paint-order: stroke fill; text-shadow: 0 3px 0 #14141a; }
+
+/* ---------------------------------------------------------------- Lucky Wheel */
+.wheel3d-back { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: rgba(10, 14, 30, 0.35); }
+.wheel3d { --d: min(64vh, 560px, 70vw); position: relative; display: flex; align-items: center; gap: 34px; animation: pop-in 0.2s ease-out; }
+.wheel3d-x { position: absolute; top: -6px; right: -70px; z-index: 3; }
+.wheel3d-main { position: relative; display: flex; flex-direction: column; align-items: center; }
+.wheel3d-disc-wrap { position: relative; width: var(--d); height: var(--d); filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45)); }
+.wheel3d-disc { position: absolute; inset: 0; border-radius: 50%; }
+.wheel3d-disc svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* each slice's content is laid out from the middle outwards, turned to the slice's angle */
+.wheel3d-slice {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--d) * 0.24); height: calc(var(--d) * 0.47);
+  transform: translate(-50%, -100%) rotate(var(--a)); transform-origin: 50% 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: calc(var(--d) * 0.035); pointer-events: none;
+}
+.wheel3d-name { display: flex; flex-direction: column; align-items: center; line-height: 1; font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: calc(var(--d) * 0.034); color: #fff; -webkit-text-stroke: 1.4px #14141a; paint-order: stroke fill; text-align: center; white-space: nowrap; }
+.wheel3d-name span + span { font-size: 0.8em; }
+.wheel3d-icon { width: calc(var(--d) * 0.13) !important; height: calc(var(--d) * 0.13) !important; margin-top: calc(var(--d) * 0.012); }
+.wheel3d-pct { margin-top: auto; margin-bottom: calc(var(--d) * 0.07); font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: calc(var(--d) * 0.036); color: #fff; -webkit-text-stroke: 1.4px #14141a; paint-order: stroke fill; }
+.wheel3d-pointer {
+  position: absolute; left: 50%; top: -14px; width: 0; height: 0; transform: translateX(-50%); z-index: 2;
+  border-left: 20px solid transparent; border-right: 20px solid transparent; border-top: 34px solid #ffd21f;
+  filter: drop-shadow(0 0 0 #14141a) drop-shadow(0 3px 0 #14141a);
+}
+.wheel3d-pointer::after { content: ''; position: absolute; left: -12px; top: -30px; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 20px solid #fff6a8; }
+.wheel3d-title { margin-top: 16px; font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 40px; color: #fff; -webkit-text-stroke: 2px #14141a; paint-order: stroke fill; letter-spacing: 1px; }
+.wheel3d-spin {
+  margin-top: 8px; width: min(380px, 60vw); height: 96px; border: 4px solid #14141a; border-radius: 14px; cursor: pointer;
+  background: linear-gradient(#9cf86a, #3fc52c 55%, #2fa820); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45), 0 6px 0 #14141a;
+  font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 62px; color: #fff; -webkit-text-stroke: 2.5px #14141a; paint-order: stroke fill;
+}
+.wheel3d-spin.ready { animation: spin-pulse 1.2s ease-in-out infinite; }
+@keyframes spin-pulse { 50% { transform: scale(1.04); } }
+.wheel3d-spin:disabled { background: linear-gradient(#b0b6be, #7c828a); cursor: not-allowed; }
+.wheel3d-spin:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #14141a; }
+.wheel3d-note { margin-top: 12px; font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 24px; color: #ffd21f; -webkit-text-stroke: 1.4px #14141a; paint-order: stroke fill; }
+.wheel3d-won {
+  position: absolute; left: 50%; top: calc(var(--d) * 0.5); transform: translate(-50%, -50%); z-index: 3; padding: 12px 26px; border: 4px solid #14141a; border-radius: 16px;
+  background: linear-gradient(#fff27a, #ffb21f); text-align: center; box-shadow: 0 8px 0 #14141a; animation: pop-in 0.25s ease-out;
+}
+.wheel3d-won small { display: block; font-family: "Luckiest Guy", sans-serif; font-size: 22px; color: #7a3a00; }
+.wheel3d-won b { font-family: "Luckiest Guy", sans-serif; font-size: 34px; color: #fff; -webkit-text-stroke: 1.6px #14141a; paint-order: stroke fill; }
+.wheel3d-packs { display: flex; flex-direction: column; gap: 26px; }
+.wheel3d-pack {
+  display: flex; align-items: center; gap: 12px; width: 270px; height: 84px; padding: 0 14px; border: 4px solid #14141a; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(#9cf86a, #3fc52c 60%, #2fa820); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 #14141a;
+}
+.wheel3d-pack span { display: flex; flex-direction: column; align-items: center; flex: 1; }
+.wheel3d-pack b { font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 30px; color: #fff; -webkit-text-stroke: 1.8px #14141a; paint-order: stroke fill; }
+.wheel3d-pack small { font-family: "Fredoka", sans-serif; font-weight: 800; font-size: 22px; color: #fff; -webkit-text-stroke: 1.2px #14141a; paint-order: stroke fill; }
+.wheel3d-pack.poor { background: linear-gradient(#b0b6be, #7c828a); cursor: not-allowed; }
+.wheel3d-pack:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #14141a; }
+
+/* ---------------------------------------------------------------- Sell Dumplings */
+.sell2-wrap { position: relative; display: flex; align-items: flex-start; gap: 10px; animation: pop-in 0.18s ease-out; }
+.sell2 { display: flex; flex-direction: column; width: min(940px, 88vw); height: min(620px, 84vh); border: 5px solid #14141a; border-radius: 16px; overflow: hidden; background: #2a2c33; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+.sell2-head {
+  position: relative; display: flex; align-items: center; gap: 14px; padding: 8px 12px 8px 18px; border-bottom: 4px solid #14141a;
+  background: linear-gradient(#a4f56a, #5fd12c 55%, #45b51f); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.35);
+}
+.sell2-head h2 { flex: 1; margin: 0; font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 52px; color: #fff; -webkit-text-stroke: 2.4px #14141a; paint-order: stroke fill; text-shadow: 0 3px 0 #14141a; }
+.sell2-body {
+  flex: 1; display: flex; gap: 14px; min-height: 0; padding: 14px;
+  background-color: #34363e; background-image: linear-gradient(rgba(255, 255, 255, 0.05) 2px, transparent 2px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 2px, transparent 2px);
+  background-size: 34px 34px;
+}
+.sell2-side { display: flex; flex-direction: column; gap: 10px; width: 190px; padding: 12px; border-radius: 12px; background: #24262c; }
+.sell2-side b { text-align: center; font-family: "Fredoka", sans-serif; font-weight: 800; font-size: 22px; color: #fff; -webkit-text-stroke: 1px #14141a; paint-order: stroke fill; }
+.sell2-side button {
+  height: 54px; border: 3px solid #8a8f98; border-radius: 8px; background: #3a3d45; cursor: pointer;
+  font-family: "Fredoka", sans-serif; font-weight: 800; font-size: 22px; color: #fff; -webkit-text-stroke: 1px #14141a; paint-order: stroke fill;
+}
+.sell2-side button.on { border-color: #14141a; background: linear-gradient(#8cf55a, #3fbf2c); box-shadow: 0 3px 0 #14141a; }
+.sell2-side hr { width: 80%; border: 0; border-top: 2px solid #4a4d56; margin: 4px auto; }
+.sell2-side small { margin-top: auto; text-align: center; font-family: "Fredoka", sans-serif; font-weight: 700; color: #a8aeb8; }
+.sell2-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: max-content; gap: 12px; overflow-y: auto; padding-right: 4px; position: relative; }
+.sell2-grid::-webkit-scrollbar { width: 8px; }
+.sell2-grid::-webkit-scrollbar-thumb { background: #6a6e78; border-radius: 4px; }
+.sell2-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-family: "Fredoka", sans-serif; font-weight: 800; font-size: 34px; color: #fff; -webkit-text-stroke: 1.4px #14141a; paint-order: stroke fill; }
+.sell2-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; padding: 10px 6px 8px; border: 3px solid #14141a; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(color-mix(in srgb, var(--rar) 55%, #2a2c33), #2a2c33 75%); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.18), 0 4px 0 #14141a;
+  font-family: "Fredoka", sans-serif; color: #fff; text-align: center;
+}
+.sell2-card.sel { outline: 4px solid #5ff04a; outline-offset: -1px; transform: translateY(-2px); }
+.sell2-card.locked { opacity: 0.55; cursor: default; }
+.sell2-card b { font-size: 15px; font-weight: 800; line-height: 1.1; -webkit-text-stroke: 0.8px #14141a; paint-order: stroke fill; }
+.sell2-card .rar { font-size: 13px; font-weight: 800; color: var(--rar); -webkit-text-stroke: 0.6px #14141a; paint-order: stroke fill; }
+.sell2-card small { font-size: 14px; font-weight: 800; color: #7dff3f; }
+.sell2-card em { margin-top: 4px; padding: 2px 10px; border-radius: 6px; background: #14141a; font-style: normal; font-weight: 800; color: #ffd21f; }
+.sell2-card .lock { position: absolute; top: 4px; left: 4px; border: 0; background: none; font-size: 18px; cursor: pointer; }
+.sell2-card .eq { position: absolute; top: 6px; right: 6px; padding: 1px 5px; border-radius: 5px; background: #2f8fe8; font-size: 10px; font-weight: 800; }
+.sell2-foot {
+  display: flex; align-items: center; gap: 12px; margin: 0 14px 14px; padding: 12px 18px; border-radius: 14px; background: #1c1d22; border: 3px solid #14141a;
+  font-family: "Fredoka", sans-serif; font-weight: 800; font-size: 32px; color: #fff; -webkit-text-stroke: 1.4px #14141a; paint-order: stroke fill;
+}
+.sell2-foot b { flex: 1; font-size: 32px; color: #7dff3f; }
+.sell2-go {
+  width: 240px; height: 66px; border: 3px solid #8a8f98; border-radius: 10px; background: #3a3d45; cursor: pointer;
+  font-family: "Fredoka", sans-serif; font-weight: 800; font-size: 30px; color: #fff; -webkit-text-stroke: 1.2px #14141a; paint-order: stroke fill;
+}
+.sell2-go.ready { border-color: #14141a; background: linear-gradient(#8cf55a, #3fbf2c); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #14141a; }
+.sell2-go:disabled { cursor: not-allowed; }
+.sell2-tabs { display: flex; flex-direction: column; gap: 10px; margin-top: 110px; }
+.sell2-tabs button {
+  width: 160px; height: 70px; border: 4px solid #14141a; border-radius: 10px; cursor: pointer;
+  background: linear-gradient(#ffd84a, #f2a20c); box-shadow: 0 0 0 3px #fff8, 0 5px 0 #14141a;
+  font-family: "Fredoka", sans-serif; font-weight: 800; font-size: 26px; color: #fff; -webkit-text-stroke: 1.4px #14141a; paint-order: stroke fill;
+}
+
+/* ---------------------------------------------------------------- Trail Shop */
+.pop-trail .pop-head { position: relative; overflow: hidden; background: linear-gradient(#c47bff, #9a3fe8 55%, #8230d0); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.3); }
+.pop-trail .pop-head h2 { font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 52px; font-weight: 400; -webkit-text-stroke: 2.4px #14141a; text-shadow: 0 3px 0 #14141a; }
+.pop-trail .pop-body {
+  background-color: #34363e; background-image: linear-gradient(rgba(255, 255, 255, 0.05) 2px, transparent 2px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 2px, transparent 2px);
+  background-size: 34px 34px;
+}
+.trail-sub { display: flex; justify-content: space-between; align-items: center; margin: 4px 4px 10px; font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 18px; color: #c8ccd4; }
+.trail-sub span { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 22px; color: #7dff3f; -webkit-text-stroke: 1px #14141a; paint-order: stroke fill; }
+.trail-card {
+  --c1: #f2f4f8; --c2: #b8bec8; --ink: #5a606a;
+  flex: 0 0 300px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 12px 12px; border: 5px solid #14141a; border-radius: 14px;
+  background: linear-gradient(var(--c1), var(--c2)); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.45), 0 6px 0 #14141a; font-family: "Fredoka", sans-serif;
+}
+.trail-name { font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 32px; font-weight: 400; line-height: 1; color: #fff; -webkit-text-stroke: 2.2px #14141a; paint-order: stroke fill; text-shadow: 0 3px 0 #14141a; white-space: nowrap; }
+.trail-rarity { margin-top: -2px; font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 18px; color: var(--c1); -webkit-text-stroke: 1.4px #14141a; paint-order: stroke fill; }
+.trail-art { display: grid; place-items: center; height: 196px; }
+.trail-stat {
+  width: 100%; padding: 6px 0; border: 3px solid rgba(20, 20, 26, 0.6); border-radius: 10px; background: rgba(20, 20, 26, 0.35); text-align: center;
+  font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 34px; color: #fff; -webkit-text-stroke: 1.8px #14141a; paint-order: stroke fill;
+}
+.trail-stat em { font-style: normal; color: #7dff3f; }
+.trail-btn {
+  width: 100%; height: 64px; margin-top: 6px; border: 4px solid #14141a; border-radius: 10px; cursor: pointer;
+  background: linear-gradient(#9cf86a, #3fc52c 60%, #2fa820); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 4px 0 #14141a;
+  font-family: "Luckiest Guy", "Fredoka", sans-serif; font-size: 34px; color: #fff; -webkit-text-stroke: 2px #14141a; paint-order: stroke fill;
+}
+.trail-btn.equipped { background: linear-gradient(#7fd6ff, #2f8fe8); }
+.trail-btn.poor { background: linear-gradient(#b0b6be, #7c828a); cursor: not-allowed; }
+.trail-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 1px 0 #14141a; }
+.tr-white { --c1: #f4f6fa; --c2: #b4bac4; }
+.tr-lime { --c1: #8ff070; --c2: #2fae3a; }
+.tr-blue { --c1: #7fd0ff; --c2: #1f7fd8; }
+.tr-purple { --c1: #d08aff; --c2: #8a3fd8; }
+.tr-red { --c1: #ff8a8a; --c2: #d8303a; }
+.tr-gold { --c1: #ffe27a; --c2: #e0a020; }
+.tr-grey { --c1: #e0e2e8; --c2: #8a8f98; }
+.tr-pink { --c1: #ffb0e8; --c2: #d84ab8; }
+
+@media (max-width: 900px), (max-height: 560px) {
+  .wheel3d { flex-direction: column; gap: 10px; --d: min(52vh, 86vw); }
+  .wheel3d-packs { flex-direction: row; gap: 8px; }
+  .wheel3d-pack { width: auto; height: 64px; }
+  .wheel3d-pack b { font-size: 20px; }
+  .wheel3d-x { right: 0; top: 0; }
+  .wheel3d-spin { height: 66px; font-size: 42px; }
+  .sell2-side { width: 130px; }
+  .sell2-head h2, .pop-trail .pop-head h2 { font-size: 36px; }
+  .trail-card { flex-basis: 230px; }
+}
+
+/* ---------------------------------------------------------------- 3D side buttons (Shop, Index, Rebirth, Dumplings) */
+.tile-btn .tile-art, .tan-tab .tile-art { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35)); pointer-events: none; }
+.tile-btn .art-wait, .tan-tab .art-wait { display: none; }
+.tile-btn:hover .tile-art, .tan-tab:hover .tile-art { animation: tile-bob 0.6s ease-in-out infinite; }
+@keyframes tile-bob { 50% { transform: translate(-50%, -4px) rotate(-4deg); } }
+.tan-tab.pets span { font-size: 12px; letter-spacing: -0.2px; }
+
+/* ---------------------------------------------------------------- shop: side nav and 3D cards */
+.shop-nav button .art-pic, .shop-nav button .art-wait { display: block; margin: 0 auto -2px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35)); }
+.pop .card .art-pic { filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.35)); }
+.pop .card.small .art-pic { margin: -4px auto -6px; }
+.pop .card .art-wait { display: inline-block; border-radius: 50%; background: radial-gradient(rgba(255, 255, 255, 0.25), transparent 70%); }
+.tm-row .art-pic { filter: drop-shadow(0 6px 3px rgba(0, 0, 0, 0.4)); }
+
+/* ---------------------------------------------------------------- Dumpling Index (World / Limited) */
+.pop-wrap:has(.index2) .index-tabs { order: 1; padding-top: 70px; }
+.index-tabs button.world { background: linear-gradient(#7feaff, #1fa3e8); }
+.index-tabs button.lim { background: linear-gradient(#ffd85c, #f2a51f); }
+.index-tabs button.on { outline: 3px solid #fff; }
+.index2 .index-area { grid-template-columns: 116px 1fr; align-items: stretch; background: #1a1c22; border: 3px solid #101116; }
+.index2 .area-tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 150px; padding: 6px 4px;
+  border: 3px solid #14141a; border-radius: 9px; overflow: hidden;
+}
+.index2 .area-tile::before { content: ''; position: absolute; inset: -40%; background: repeating-conic-gradient(rgba(255, 255, 255, 0.18) 0deg 10deg, transparent 10deg 20deg); }
+.index2 .area-tile > * { position: relative; }
+.index2 .area-tile b { align-self: flex-start; font-size: 19px; font-weight: 800; color: #fff; -webkit-text-stroke: 1.2px #14141a; paint-order: stroke fill; }
+.index2 .area-art img { filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.45)); }
+.index2 .area-done { position: absolute; right: 4px; bottom: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #3fcf2c; border: 2px solid #14141a; color: #fff; font-style: normal; font-weight: 800; }
+.index2 .area-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.index2 .area-pets { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.index2 .index-pet {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: auto; height: auto; padding: 4px 2px 3px;
+  border: 3px solid #14141a; border-radius: 9px; cursor: pointer; overflow: hidden;
+  background: linear-gradient(color-mix(in srgb, var(--rar) 85%, #fff), color-mix(in srgb, var(--rar) 70%, #000));
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+}
+.index2 .index-pet .pet-pic.hidden { filter: brightness(0) drop-shadow(0 0 0 #000); opacity: 0.9; }
+.index2 .index-pet small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #fff; }
+.index2 .index-pet.sel { outline: 3px solid #fff; outline-offset: -1px; transform: scale(1.04); }
+.index2 .area-count { position: relative; height: 24px; border: 3px solid #14141a; border-radius: 8px; background: #101116; overflow: hidden; }
+.index2 .area-count i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#8cf55a, #2fb52a); }
+.index2 .area-count b { position: relative; display: block; text-align: center; font-size: 15px; line-height: 18px; color: #fff; -webkit-text-stroke: 1px #14141a; paint-order: stroke fill; }
+.index2 .index-detail { background: linear-gradient(#3a3e4a, #23252d); }
+.index2 .index-detail em { font-style: normal; font-weight: 800; color: #5ff04a; -webkit-text-stroke: 1px #14141a; paint-order: stroke fill; }
+
+/* ---------------------------------------------------------------- Dumplings panel (N/M Active, +1 EQUIP, Equip Best) */
+.pets2 .pets2-head { background: linear-gradient(#ffb84a, #e8781f); }
+.pets2 .pets2-head b { color: #fff; -webkit-text-stroke: 1.6px #14141a; paint-order: stroke fill; }
+.pets2-slot {
+  display: flex; flex-direction: column; align-items: center; padding: 2px 12px; border: 3px solid #14141a; border-radius: 9px; cursor: pointer;
+  background: linear-gradient(#8cf55a, #2fb52a); box-shadow: 0 3px 0 #14141a; color: #fff; line-height: 1.05;
+}
+.pets2-slot span { font-size: 18px; font-weight: 800; -webkit-text-stroke: 1.2px #14141a; paint-order: stroke fill; }
+.pets2-slot small { font-size: 13px; font-weight: 800; -webkit-text-stroke: 0.8px #14141a; paint-order: stroke fill; }
+.pets2-slot.poor { background: linear-gradient(#9aa0a8, #6c7178); cursor: not-allowed; }
+.pets2-slot:active { transform: translateY(2px); box-shadow: 0 1px 0 #14141a; }
+.pets2 .panel-body { background: #23252dee; }
+.pets2 .pet-row { border-left: 6px solid var(--rar); }
+.pets2 .pet-row.on { background: linear-gradient(#4a5a3a, #2f3a26); }
+.pets2 .pet-row-pic { background: radial-gradient(color-mix(in srgb, var(--rar) 60%, #fff), color-mix(in srgb, var(--rar) 55%, #000)); border: 2px solid #14141a; }
+.pets2 .pet-row-text small em { font-style: normal; color: #5ff04a; }
+.pets2 .pet-row .equip:disabled { background: linear-gradient(#9aa0a8, #6c7178); cursor: not-allowed; }
+
+/* ---------------------------------------------------------------- small screens */
+@media (max-width: 760px) {
+  .index2 .index-area { grid-template-columns: 84px 1fr; }
+  .index2 .area-tile { min-height: 120px; }
+  .index2 .area-art img { width: 70px; height: 70px; }
+  .index2 .area-pets { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+}
+@media (max-width: 900px) {
+  .tile-btn .tile-art { width: 46px; height: 46px; top: 0; }
+  .tan-tab .tile-art { width: 48px; height: 48px; }
+}
+/* phones held sideways: the index keeps its list and detail side by side (stacked, the list would
+   be a sliver on a short screen) */
+@media (max-width: 900px) and (orientation: landscape) {
+  .index.index2 { grid-template-columns: 1fr 200px; }
+  .index2 .index-detail .pet-pic { width: 84px; height: 84px; }
+}
+/* upright phones: the World / Limited tabs sit in a row above the index (not over its title) */
+@media (max-width: 900px) and (orientation: portrait) {
+  .pop-wrap:has(.index2) { flex-direction: column; align-items: center; gap: 6px; }
+  .pop-wrap:has(.index2) .index-tabs { position: static; order: -1; flex-direction: row; justify-content: center; padding-top: 0; zoom: var(--pop); }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .pop-wrap:has(.index2) .index-tabs { padding-top: 0; }
+}
+/* the list's height in the popup's own (zoomed) units, so on small screens it still fills the popup */
+.index2 .index-list { max-height: calc(52vh / var(--pop, 1)); }
+@media (max-height: 560px) and (orientation: landscape) { .index2 .index-list { max-height: calc(100vh / var(--pop, 1) - 260px); } }
+
+/* ---------------------------------------------------------------- Growing Steamer (right tab + panel) */
+.tan-tab.steamer-tab { background-image: radial-gradient(rgba(0, 0, 0, 0.07) 1.5px, transparent 1.6px), linear-gradient(#ffd27a, #d89a3a); }
+.tan-tab.steamer-tab span { font-size: 13px; }
+.tan-tab .dot { position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-items: center; border-radius: 12px; background: #e8202e; border: 2px solid #14141a; color: #fff; font-style: normal; font-weight: 800; font-size: 14px; }
+.steamer-head { background: linear-gradient(#ffcf5a, #f29a1f); }
+.steamer-head b { color: #fff; -webkit-text-stroke: 1.6px #14141a; paint-order: stroke fill; }
+.steamer-panel .panel-body { min-height: 0; }
+.steamer-card { display: flex; align-items: center; gap: 12px; padding: 10px; border: 3px solid #14141a; border-radius: 12px; background: linear-gradient(#3a3e4a, #23252d); color: #fff; }
+.steamer-card.soon { animation: steamer-shake 0.35s ease-in-out infinite; border-color: #ffcf33; }
+.steamer-card.ready { background: linear-gradient(#3f8a2f, #1f5a1f); }
+@keyframes steamer-shake { 25% { transform: rotate(-1deg); } 75% { transform: rotate(1deg); } }
+.steamer-text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.steamer-text b { font-size: 22px; font-weight: 800; -webkit-text-stroke: 1.2px #14141a; paint-order: stroke fill; }
+.steamer-text span { font-size: 16px; font-weight: 700; color: #d8dce4; }
+.steamer-text .steamer-ready { color: #7dff3f; font-weight: 800; }
+.steamer-time { font-style: normal; font-size: 34px; font-weight: 800; color: #ffd21f; -webkit-text-stroke: 1.6px #14141a; paint-order: stroke fill; }
+.steamer-bar { position: relative; height: 14px; border: 2px solid #14141a; border-radius: 7px; background: #101116; overflow: hidden; }
+.steamer-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ffe07a, #f2a51f); transition: width 1s linear; }
+.steamer-note { margin: 10px 2px 0; font-size: 15px; font-weight: 700; color: #c8ccd4; text-align: center; }
