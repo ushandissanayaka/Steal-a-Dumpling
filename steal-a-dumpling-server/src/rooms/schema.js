@@ -27,6 +27,7 @@ export class PlayerState extends Schema {
     this.emote = '';      // 'emoteId:n' - a new value plays that emote on this player for everyone
     this.tread = 1;       // treadmill level, 1..6
     this.frame = 1;       // frame level, 1..6 (its own upgrade board)
+    this.boxes = '[]';    // JSON [{ id, type, zone, lx, lz, size, left }] dumpling boxes growing in the frame
     this.meta = '{}';     // JSON: passes, potions, slots, index, rebirths, timers (see progress.metaOf)
   }
 }
@@ -56,6 +57,7 @@ defineTypes(PlayerState, {
   emote: 'string',
   tread: 'uint8',
   frame: 'uint8',
+  boxes: 'string',
 });
 
 export class TreeState extends Schema {

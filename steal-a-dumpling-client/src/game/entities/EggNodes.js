@@ -300,3 +300,26 @@ export class EggNodeView {
     this.dumpling.position.y = BODY_TOP - DUMPLING_IN_BOX * DUMPLING_SINK + Math.abs(Math.sin(this.bob * 2.2)) * 0.08;
   }
 }
+
+// A closed dumpling box (its lid on), in a stage's colours: carried over a thief's head and set down
+// to grow in their frame. Standing on y = 0, BOX_HEIGHT tall (scale it). zone: a stage id.
+const closedBoxes = new Map();
+export function createDumplingBox(zone) {
+  const key = PALETTES[zone] ? zone : 'forest';
+  if (!closedBoxes.has(key)) {
+    const p = PALETTES[key];
+    const v = new Voxels(), g = new Voxels();
+    buildBody(v, g, p, false);
+    buildLid(v, g, p, BODY_TOP - 0.02);
+    const m = v.mesh();
+    closedBoxes.set(key, { geometry: m.geometry, glow: g.geometry(), material: m.material });
+  }
+  const b = closedBoxes.get(key);
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(b.geometry, b.material);
+  body.castShadow = true;
+  group.add(body, new THREE.Mesh(b.glow, accentMaterial));
+  group.userData.shared = true; // the geometry is shared: never disposed with one box
+  return group;
+}
+export const DUMPLING_BOX_HEIGHT = BOX_HEIGHT;

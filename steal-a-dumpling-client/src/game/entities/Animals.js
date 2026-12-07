@@ -421,6 +421,7 @@ export class AnimalView {
     this.body.add(this.mesh);
     this.root.add(this.body);
     this.height = new THREE.Box3().setFromObject(this.mesh).max.y;
+    this.baseScale = this.mesh.scale.x;
     // fire-breathing mouths (the three-headed dragon)
     this.mouths = (this.limbs || []).filter((l) => l.mouthNode && l.breath !== 'thunder').map((l) => l.mouthNode);
     if (this.mouths.length) this.fire = createFire(scene, this.mouths.length, 2.6 * this.mesh.scale.x);
@@ -429,6 +430,15 @@ export class AnimalView {
     if (this.thunderMouths.length) this.thunder = createThunder(scene, this.mesh.scale.x);
     this.outline = addOutline(this.mesh); // shown while it is after a player
     this.outlined = false;
+    // a dumpling protector's two faces: asleep, and (while it chases) wide awake and angry
+    this.faces = { sleepy: [], angry: [] };
+    this.mesh.traverse((o) => { if (o.userData.face) this.faces[o.userData.face]?.push(o); });
+    // a red glow round it while it is angry
+    this.aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap(), color: '#ff2a2a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.aura.scale.setScalar(this.height * 2.2 || 10);
+    this.aura.position.y = this.height * 0.45 || 4;
+    this.aura.visible = false;
+    this.body.add(this.aura);
     this.root.position.set(state.x, 0, state.z);
     this.root.rotation.y = state.ry;
     this.target = new THREE.Vector3(state.x, 0, state.z);
@@ -450,6 +460,9 @@ export class AnimalView {
     if (angry !== this.outlined) {
       this.outlined = angry;
       for (const line of this.outline) line.visible = angry;
+      for (const f of this.faces.sleepy) f.visible = !angry;
+      for (const f of this.faces.angry) f.visible = angry;
+      this.aura.visible = angry;
     }
     const label = s.carrying ? 'carry' : s.mood === 'return' ? 'idle' : s.mood;
     if (label !== this.labelKey) {
@@ -493,6 +506,13 @@ export class AnimalView {
     if (this.limbs) {
       animateRig(this.limbs, this.t, this.move, this.mood === 'chase', this.time, alertT);
       this.body.position.y = Math.abs(Math.sin(this.t)) * 0.35 * this.move;
+      // chasing: it bounds after the thief in big springy hops, squashing as it lands
+      if (this.mood === 'chase') {
+        const hop = Math.abs(Math.sin(this.time * 6.5));
+        this.body.position.y = hop * this.height * 0.28;
+        const squash = 1 - (1 - hop) ** 4 * 0.14;
+        this.mesh.scale.set(this.baseScale / Math.sqrt(squash), this.baseScale * squash, this.baseScale / Math.sqrt(squash));
+      } else if (this.mesh.scale.y !== this.baseScale) this.mesh.scale.setScalar(this.baseScale);
     } else {
       const hop = this.speed > 0.5 ? Math.abs(Math.sin(this.t)) * Math.min(1.6, 0.25 + this.speed * 0.03) : 0;
       this.body.position.y = hop;
@@ -515,6 +535,7 @@ export class AnimalView {
       }
     }
     if (this.outlined) {
+      this.aura.material.opacity = 0.35 + Math.abs(Math.sin(this.time * 5)) * 0.3;
       // the red line throbs (one shared material: advanced once per frame by whichever animal runs first)
       const now = performance.now();
       if (now - outlineClock > 8) {

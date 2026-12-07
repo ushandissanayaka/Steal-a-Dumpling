@@ -41,6 +41,8 @@ const LEAF = new THREE.MeshLambertMaterial({ color: '#4caf50', flatShading: true
 const LEAF_LIGHT = new THREE.MeshLambertMaterial({ color: '#6ccb52', flatShading: true });
 const INK = new THREE.MeshBasicMaterial({ color: '#2a1606' });
 const BLUSH = new THREE.MeshBasicMaterial({ color: '#ff8fa8', transparent: true, opacity: 0.75, depthWrite: false });
+const EYE_WHITE = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+const ANGRY_RED = new THREE.MeshBasicMaterial({ color: '#e8202e' });
 
 // The round body: the outline turned round, then the top pushed in and out into pleats that twist
 // a little as they climb to the knot.
@@ -141,18 +143,43 @@ function baseBody(material, mouth = 'smile', face = true) {
   if (!face) return group; // (the ninja: only its eyes show, drawn by itself)
   // the sleepy face: closed eyes curving down, a small mouth, pink cheeks
   const arc = (r, t) => new THREE.TorusGeometry(r, t, 8, 20, Math.PI);
+  const sleepy = new THREE.Group();
+  sleepy.userData.face = 'sleepy';
+  group.add(sleepy);
   for (const s of [-1, 1]) {
     const eye = onFace(new THREE.Mesh(arc(0.42, 0.085), INK), s * 1.05, 3.05);
     eye.rotateZ(Math.PI); // the arc hangs down: a closed eye
-    group.add(eye);
+    sleepy.add(eye);
     group.add(onFace(new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), BLUSH), s * 1.8, 2.5));
   }
-  if (mouth === 'o') group.add(onFace(new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.06, 8, 16), INK), 0, 2.4));
+  if (mouth === 'o') sleepy.add(onFace(new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.06, 8, 16), INK), 0, 2.4));
   else {
     const smile = onFace(new THREE.Mesh(arc(0.3, 0.07), INK), 0, 2.45);
     smile.rotateZ(Math.PI);
-    group.add(smile);
+    sleepy.add(smile);
   }
+  // the angry face, shown while it chases a thief (AnimalView): eyes wide open with small red
+  // pupils glaring, brows slanting down to the middle, a frown. Hidden until then (and never baked
+  // into the pets: hidden parts are left out)
+  const angry = new THREE.Group();
+  angry.userData.face = 'angry';
+  angry.visible = false;
+  group.add(angry);
+  for (const s of [-1, 1]) {
+    angry.add(onFace(new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), EYE_WHITE), s * 1.05, 3.0));
+    const ring = onFace(new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 8, 24), INK), s * 1.05, 3.0);
+    angry.add(ring);
+    const pupil = onFace(new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), ANGRY_RED), s * 0.92, 2.95);
+    pupil.translateZ(0.02);
+    angry.add(pupil);
+    const dot = onFace(new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), INK), s * 0.92, 2.95);
+    dot.translateZ(0.03);
+    angry.add(dot);
+    const brow = onFace(new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 0.12), INK), s * 1.0, 3.72);
+    brow.rotateZ(s * 0.42); // the inner ends low: a scowl
+    angry.add(brow);
+  }
+  angry.add(onFace(new THREE.Mesh(arc(0.32, 0.08), INK), 0, 2.3)); // the frown (the arc bulges up)
   return group;
 }
 

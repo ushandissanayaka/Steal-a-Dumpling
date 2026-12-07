@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { INVITE_RADIUS } from '../entities/InviteSpot.js';
 import {
-  EGGS, PETS, PLOT, PLOTS, RANGE, RULES, SHOPS, TREES, TREE_TYPES, ZONES, stealRange, inFrame, inPen, plotToWorld, zoneAt,
+  EGGS, PETS, PLOT, PLOTS, PLOT_SCALE, RANGE, RULES, SHOPS, TREES, TREE_TYPES, WORLD, ZONES, stealRange, inFrame, inPen, plotToWorld, zoneAt,
 } from '../../shared/gameData.js';
 import { itemPet } from '../entities/Egg.js';
 import { TREAD_RUN_SECONDS } from '../../shared/progression.js';
@@ -15,8 +15,13 @@ const nodeEgg = (def) => TREE_TYPES[def.type].eggs.reduce((best, e) => (e[1] > b
 // The shops the guide walks a new player through, in order: [shop, objective, next step].
 const SHOP_TOUR = {
   sellShop: ['sell', 'VISIT THE SELL SHOP!', 'trailsShop'],
-  trailsShop: ['trails', 'VISIT THE TRAILS SHOP!', 'treadRun'],
+  trailsShop: ['trails', 'VISIT THE TRAILS SHOP!', 'spinShop'],
+  spinShop: ['spin', 'VISIT THE LUCKY WHEEL!', 'leaderboard'],
 };
+// in front of the two leaderboards on the front wall (StartingPlace LEADERBOARDS, x 262 and 312)
+const LEADERBOARD_SPOT = { x: 287, z: WORLD.lineZ + 40 };
+const LEADERBOARD_RANGE = 46;
+const BOX_RANGE = 14; // world units: E opens a grown box this close
 
 const NEAR_EGG_HINT = 34;
 // The Starting Place shops: walking up to one opens its popup, walking away closes it.
@@ -27,8 +32,9 @@ const GLOW_MARGIN = 4;      // the giant egg glows green this little bit before 
 const _v = new THREE.Vector3();
 
 const distance = (a, x, z) => Math.hypot(a.x - x, a.z - z);
-const HOLD_KINDS = new Set(['pick', 'pad', 'steal']); // actions done by holding E until the prompt fills
-const HOLD_MS = { steal: RULES.stealHoldMs }; // how long each is held (default RULES.pickHoldMs)
+const HOLD_KINDS = new Set(['pick', 'pad', 'steal', 'openBox']); // actions done by holding E until the prompt fills
+const HOLD_MS = { steal: RULES.stealHoldMs, pad: 900, openBox: 1000 }; // how long each is held (default RULES.pickHoldMs)
+const clockText = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export class InteractionSystem {
   constructor(game) {
@@ -85,6 +91,7 @@ export class InteractionSystem {
     const spot = (local) => plotToWorld(plot, local.x, local.z);
 
     this.action = null;
+    let box = null;
     this.updateTree(pos);
     const offer = (kind, verb, title, x, y, z, run) => {
       this.action = { kind, verb, title, at: new THREE.Vector3(x, y, z), run };
@@ -108,8 +115,15 @@ export class InteractionSystem {
       offer('hatch', 'Open', EGGS[me.eggType]?.name || 'Dumpling', eggSpot.x, 9, eggSpot.z, () => game.room.send('hatch'));
     } else if (carried.length && inPen(plot, pos.x, pos.z)) {
       // inside your own frame: hold E and the pet in your hands grows and is placed in it
-      offer('pad', 'Hold E to Place', 'Place in Frame', pos.x, pos.y + 9, pos.z, () => game.room.send('pad'));
+      offer('pad', 'Hold E to Place', 'Dumpling Box', pos.x, pos.y + 12, pos.z, () => game.room.send('pad'));
       this.action.id = 'pad';
+    } else if ((box = this.nearMyBox(pos, plot, BOX_RANGE))) {
+      // beside a box in your frame: grown, hold E to open it; still growing, how long it has left
+      const top = box.top * PLOT_SCALE + 4;
+      if (box.ready) {
+        offer('openBox', 'Hold E to Open', 'Dumpling Box', box.x, top, box.z, () => game.room.send('openBox', { id: box.id }));
+        this.action.id = `box:${box.id}`;
+      } else offer('boxInfo', `Growing ${clockText(box.left)}`, 'Dumpling Box', box.x, top, box.z, () => {});
     } else if (nearestEgg && nearestDist < RANGE.pick && carried.length < RULES.carryCap) {
       const { id, egg } = nearestEgg;
       offer('pick', 'Hold to Grab', PETS[itemPet(egg)?.id]?.name || EGGS[egg.type].name, egg.x, 6 * (egg.size || 1), egg.z, () => game.room.send('pick', { id }));
@@ -126,6 +140,22 @@ export class InteractionSystem {
 
     this.updateHold();
     this.updateGuide({ me, carried, pad, stage, nearestEgg, nearestDist, padSpot, penSpot, eggSpot, pos, plot });
+  }
+
+  // The boxes growing in my frame, in world units: [{ id, x, z, top, ready, left }].
+  myBoxes(plot) {
+    const base = this.game.world.plots[this.game.me?.plot];
+    if (!base?.penBoxes) return [];
+    return base.penBoxes.list().map((b) => ({ ...b, ...plotToWorld(plot, b.lx, b.lz) }));
+  }
+
+  nearMyBox(pos, plot, range = Infinity) {
+    let best = null, bestD = range;
+    for (const b of this.myBoxes(plot)) {
+      const d = distance(pos, b.x, b.z);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    return best;
   }
 
   // The nearest giant egg still in its nest, close enough to glow (and, closer, to steal).
@@ -164,16 +194,16 @@ export class InteractionSystem {
       // the egg protector catches anyone slower than its stage's speed; with that speed you get away
       const zone = zoneAt(pos.z);
       let text = 'RUN HOME TO YOUR FRAME!';
-      if (home) text = 'HOLD E TO PLACE THE DUMPLING IN YOUR FRAME!';
-      else if (atFrame) text = 'GO INSIDE THE FENCE TO PLACE YOUR DUMPLING!';
+      if (home) text = 'HOLD E TO PLACE THE BOX IN YOUR FRAME!';
+      else if (atFrame) text = 'GO INSIDE THE FENCE TO PLACE YOUR BOX!';
       else if (zone && me.speed < zone.speed) text = `TOO SLOW! THE PROTECTOR WILL CATCH YOU (${zone.speed.toLocaleString('en-US')} SPEED NEEDED)`;
-      else if (zone) text = 'RUN HOME TO YOUR FRAME! THE PROTECTOR CAN\'T CATCH YOU!';
+      else if (zone) text = 'RUN HOME TO YOUR FRAME! DON\'T STOP OR THE PROTECTOR WILL CATCH YOU!';
       step = { key: 'pad', text, guide: home ? null : penSpot };
     } else if (nearEgg) {
       step = { key: 'pick', text: 'HOLD E TO GRAB THE DUMPLING!', guide: nearestEgg.egg };
     } else if (this.tree?.inReach) {
-      step = { key: 'steal', text: 'HOLD E TO STEAL THE GIANT DUMPLING!', guide: null };
-    } else step = this.nextTask(me, pos, plot) || this.stealStep(me, pos);
+      step = { key: 'steal', text: 'HOLD E TO STEAL THE DUMPLING BOX!', guide: null };
+    } else step = this.nextTask(me, pos, plot) || this.readyBoxStep(pos, plot) || this.stealStep(me, pos);
 
     // the guide never goes quiet: there is always a goal and (when it is somewhere) arrows to it
     this.guide = step.guide || null;
@@ -181,6 +211,15 @@ export class InteractionSystem {
   }
 
   // Nothing else to do: steal giant eggs, in the furthest stage you are fast enough for.
+  // A box in my frame has grown: back home to open it (while in the Starting Place, not out on the track).
+  readyBoxStep(pos, plot) {
+    if (zoneAt(pos.z)) return null;
+    const ready = this.myBoxes(plot).find((b) => b.ready);
+    if (!ready) return null;
+    const near = distance(pos, ready.x, ready.z) < BOX_RANGE;
+    return { key: 'box', text: near ? 'HOLD E TO OPEN YOUR DUMPLING BOX!' : 'YOUR DUMPLING BOX IS READY! GO OPEN IT!', guide: near ? null : ready };
+  }
+
   stealStep(me, pos) {
     const zone = this.bestZone(me);
     const inBest = zoneAt(pos.z)?.id === zone.id;
@@ -188,7 +227,7 @@ export class InteractionSystem {
     // nearest egg anywhere
     const guide = this.nearestStandingTree(pos, zone.id) || this.nearestStandingTree(pos);
     let text;
-    if (this.game.meta?.tutorial === 'basics') text = 'STEAL A GIANT DUMPLING FROM THE TRACK!';
+    if (this.game.meta?.tutorial === 'basics') text = 'GO TO THE TRACK AND STEAL A DUMPLING BOX!';
     else if (inBest) text = 'STEAL GIANT DUMPLINGS AND RUN HOME!';
     else text = `STEAL GIANT DUMPLINGS IN ${zone.name.toUpperCase()}!`;
     return { key: 'steal', text, guide };
@@ -223,13 +262,30 @@ export class InteractionSystem {
       return { key: step, text: tour[1], guide: shop };
     }
 
+    // then: the leaderboards on the front wall
+    if (step === 'leaderboard') {
+      if (distance(pos, LEADERBOARD_SPOT.x, LEADERBOARD_SPOT.z) < LEADERBOARD_RANGE) this.advance('treadRun', 'These are the best players! Now get faster on your treadmill!');
+      return { key: step, text: 'CHECK OUT THE LEADERBOARDS!', guide: LEADERBOARD_SPOT };
+    }
+
+    // then: back to the box growing in your frame, and open it
+    if (step === 'openBox') {
+      const boxes = this.myBoxes(plot);
+      if (!boxes.length) { this.advance('done', null); return null; }
+      const ready = boxes.find((b) => b.ready);
+      const target = ready || boxes.reduce((a, b) => (b.left < a.left ? b : a));
+      const near = distance(pos, target.x, target.z) < BOX_RANGE;
+      if (ready) return { key: step, text: near ? 'HOLD E TO OPEN YOUR DUMPLING BOX!' : 'GO BACK TO YOUR FRAME AND OPEN YOUR DUMPLING BOX!', guide: near ? null : target };
+      return { key: step, text: `YOUR DUMPLING BOX IS GROWING... ${clockText(target.left)}`, guide: near ? null : target };
+    }
+
     // then: stand on your own treadmill for TREAD_RUN_SECONDS (the timer counts only while on it)
     if (step === 'treadRun') {
       if (game.player.onTreadmill) this.treadTime = (this.treadTime || 0) + (this.lastGuideAt ? (performance.now() - this.lastGuideAt) / 1000 : 0);
       this.lastGuideAt = performance.now();
       const left = Math.ceil(TREAD_RUN_SECONDS - (this.treadTime || 0));
       if (left <= 0) {
-        this.advance('done', 'You got faster! Now steal giant dumplings in the stage that matches your speed!');
+        this.advance('openBox', 'You got faster! Now open the dumpling box in your frame!');
         return null;
       }
       const tread = plotToWorld(plot, PLOT.treadmill.x, PLOT.treadmill.z);

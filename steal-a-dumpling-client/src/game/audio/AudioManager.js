@@ -151,15 +151,102 @@ export class AudioManager {
     for (let i = 0; i < 8; i++) this.tone(3000 + Math.random() * 2500, 0.1, { vol: 0.035 * level, at: 0.5 + i * 0.07 });
   }
 
-  // the frame and its treadmill levelling up: a rising arpeggio into a bright major chord, with a shimmer
-  upgrade() {
-    [60, 64, 67, 72, 76, 79].forEach((m, i) => this.tone(midiHz(m), 0.18, { type: 'square', vol: 0.06, at: i * 0.06 }));
-    [72, 76, 79, 84].forEach((m) => this.tone(midiHz(m), 1.3, { type: 'triangle', vol: 0.1, at: 0.38, attack: 0.01 }));
-    this.tone(midiHz(48), 0.9, { type: 'triangle', vol: 0.25, at: 0.38 });
-    this.noise(1.2, { type: 'bandpass', freq: 3000, freq2: 9000, q: 0.8, vol: 0.06, at: 0.38, attack: 0.2 });
+  // one coin landing in the pile: a bright metallic "ting" (two inharmonic partials, like real
+  // metal) with a tiny clink of noise on top
+  ting(at = 0, pitch = 1, vol = 1) {
+    const f = 1975 * pitch;
+    this.tone(f, 0.22, { type: 'sine', vol: 0.11 * vol, attack: 0.002, at });
+    this.tone(f * 2.76, 0.12, { type: 'sine', vol: 0.05 * vol, attack: 0.002, at });
+    this.tone(f * 0.5, 0.06, { type: 'square', vol: 0.025 * vol, attack: 0.002, at });
+    this.noise(0.03, { type: 'highpass', freq: 6500, vol: 0.05 * vol, at });
   }
 
-  // an egg protector growling and roaring (taking an egg from its stage makes it angry): a deep,
+  // coins collected: a quick shower of coins pouring in, climbing in pitch, ending on a sparkle
+  coins(count = 9) {
+    for (let i = 0; i < count; i++) {
+      const at = i * 0.055 + Math.random() * 0.02;
+      this.ting(at, 0.92 + i * 0.035 + Math.random() * 0.06, 0.75 + Math.random() * 0.3);
+    }
+    const end = count * 0.055;
+    [88, 93].forEach((m, i) => this.tone(midiHz(m), 0.35, { type: 'triangle', vol: 0.07, at: end + i * 0.07 }));
+    this.noise(0.5, { type: 'bandpass', freq: 6000, freq2: 10000, q: 0.7, vol: 0.04, at: end, attack: 0.05 });
+  }
+
+  // an upgrade (the frame, the treadmill, speed): coins pouring in, then a bright "level up" chord
+  upgrade() {
+    this.coins(10);
+    [72, 76, 79, 84].forEach((m, i) => this.tone(midiHz(m), 0.16, { type: 'square', vol: 0.045, at: 0.45 + i * 0.05 }));
+    [76, 79, 84, 88].forEach((m) => this.tone(midiHz(m), 1.1, { type: 'triangle', vol: 0.08, at: 0.66, attack: 0.01 }));
+    this.tone(midiHz(48), 0.8, { type: 'triangle', vol: 0.22, at: 0.66 });
+  }
+
+  // a protector chasing me: a low, rough growl that keeps rumbling while the chase lasts (level 0..1,
+  // louder the closer it is; 0 fades it out). One looping voice: two detuned saws and breath noise,
+  // rattled ~27 times a second, through a dark throat filter that slowly opens and closes as it snarls.
+  setGrowl(level) {
+    if (!this.ready) return;
+    const ctx = this.ctx;
+    if (!this.growl) {
+      const out = ctx.createGain();
+      out.gain.value = 0;
+      const rattle = ctx.createGain();
+      rattle.gain.value = 0.55;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 27;
+      const depth = ctx.createGain();
+      depth.gain.value = 0.45;
+      lfo.connect(depth).connect(rattle.gain);
+      const voices = [1, 1.49].map((d) => {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = 64 * d;
+        o.connect(rattle);
+        return o;
+      });
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.loop = true;
+      const breath = ctx.createGain();
+      breath.gain.value = 0.45;
+      src.connect(breath).connect(rattle);
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = this.growlCurve ??= (() => {
+        const c = new Float32Array(1024);
+        for (let i = 0; i < c.length; i++) { const x = (i / 511.5) - 1; c[i] = Math.tanh(x * 4); }
+        return c;
+      })();
+      const throat = ctx.createBiquadFilter();
+      throat.type = 'lowpass';
+      throat.Q.value = 5;
+      throat.frequency.value = 420;
+      // the snarl: the throat opens and closes, the swell comes and goes (a growl breathes)
+      const snarl = ctx.createOscillator();
+      snarl.frequency.value = 0.9;
+      const snarlDepth = ctx.createGain();
+      snarlDepth.gain.value = 260;
+      snarl.connect(snarlDepth).connect(throat.frequency);
+      const swell = ctx.createGain();
+      swell.gain.value = 0.7;
+      const swellDepth = ctx.createGain();
+      swellDepth.gain.value = 0.3;
+      snarl.connect(swellDepth).connect(swell.gain);
+      rattle.connect(shaper).connect(throat).connect(swell).connect(out).connect(this.sfx);
+      for (const o of [lfo, ...voices, snarl]) o.start();
+      src.start();
+      this.growl = { out, voices, lfo, nodes: [lfo, ...voices, snarl, src] };
+    }
+    const t = ctx.currentTime;
+    const v = Math.max(0, Math.min(1, level));
+    this.growl.out.gain.setTargetAtTime(0.26 * v, t, v > 0 ? 0.12 : 0.35);
+    // a wandering pitch so it never sounds like a held note
+    if (v > 0) {
+      const base = 58 + Math.random() * 14;
+      this.growl.voices.forEach((o, i) => o.frequency.setTargetAtTime(base * (i ? 1.49 : 1), t, 0.4));
+      this.growl.lfo.frequency.setTargetAtTime(24 + Math.random() * 7, t, 0.3);
+    }
+  }
+
+  // a dumpling protector growling and roaring (taking a box from its stage makes it angry): a deep,
   // rough, wavering growl that swells into a roar and fades (quieter the further away it is)
   roar(level = 1) {
     if (!this.ready || level <= 0.03) return;

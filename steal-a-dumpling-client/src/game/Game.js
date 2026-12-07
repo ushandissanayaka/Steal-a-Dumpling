@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { avatarPfpUrl, bloxity } from '../bloxity/bloxity.js';
 import { connect, reloadGame, startedFine } from '../net/connection.js';
-import { ZONES as ZONES_LIST, ANIMALS, EGGS, PETS, PLOT, PLOTS, SHOPS, TREES, WORLD, formatNumber, inFrame, plotToWorld, walkSpeed, zoneAt } from '../shared/gameData.js';
+import { ZONES as ZONES_LIST, ANIMALS, EGGS, PETS, PLOT, PLOTS, RULES, SHOPS, TREES, WORLD, formatNumber, inFrame, plotToWorld, walkSpeed, zoneAt } from '../shared/gameData.js';
 import { AnimalView } from './entities/Animals.js';
 import { RING_NIGHT } from './entities/Shops.js';
 import { VoidStorm } from './entities/VoidStorm.js';
@@ -38,7 +38,7 @@ const MAX_FOV = 92;
 const SHAKE_SECONDS = 0.35;
 const SHARP_MIN = 1.25; // the least sharpness on high-DPI screens, whatever the quality tier
 const TIP_SECONDS = 5; // how long each new-player tip stays at the bottom of the screen
-const SHATTER_FREEZE = 1.4; // seconds a caught player stays in pieces (can't move) before popping back
+const SHATTER_FREEZE = RULES.caughtMs / 1000; // seconds a caught player lies knocked down (can't move) before getting up
 const PETS_SHOWN_FRAMES = 2; // the pets of only this many frames (the nearest ones) are drawn
 const WARM_EVERY = 6; // seconds between background shader warm-ups (for things added to the world since)
 const CLICK_MOVE_LIMIT = 6;
@@ -277,7 +277,10 @@ export class Game {
     this.sun.castShadow = shadows;
     for (const o of changed) o.visible = false;
     this.warming = true;
-    Promise.allSettled(jobs).then(() => { this.warming = false; });
+    // (three.js never settles a warm-up if a material in it is disposed meanwhile - a chaser going
+    // home, a label redrawn - so after a while the next warm-up is allowed anyway)
+    const done = () => { this.warming = false; };
+    Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, 8000))]).then(done);
   }
 
   setupRenderer() {
@@ -428,27 +431,26 @@ export class Game {
     });
     this.room.onMessage('stolen', ({ animal, from, x, z }) => {
       this.effects.burst(new THREE.Vector3(x, 4, z), '#fff3b0', 18, 16);
-      // the animal rammed them from behind: they burst into pieces that fly up, then pop back
+      // the protector whacked them: they fall flat and get up again 3 seconds later
       if (from !== this.room.sessionId) {
         const remote = this.remotes.get(from);
-        if (remote?.root.visible) {
-          this.effects.shatter(remote.root.position);
-          remote.shatter();
-        }
+        if (remote?.root.visible) remote.knockDown(SHATTER_FREEZE);
         return;
       }
       // caught: I burst into pieces and pop back together on the very spot (not thrown anywhere);
       // the pet flies back to where I took it from
-      this.effects.shatter(this.player.body.pos);
+      // whacked by the protector: thrown back, flat on the ground for 3 seconds, then up again right there
+      const guard = this.chaser?.root?.position;
+      if (guard) this.player.knock(guard.x, guard.z);
       this.audio.shatter();
-      this.player.shatter();
-      this.player.freeze(SHATTER_FREEZE);
+      this.player.knockDown(SHATTER_FREEZE);
+      this.player.knockback = SHATTER_FREEZE;
       this.shake(0.8);
       this.toast('Caught! The dumpling went back to its box!', '#ff5a5a');
     });
     // the egg protector chasing ME (only I am told about it; nobody else sees it chase me)
     this.room.onMessage('chaser', (m) => this.onChaser(m));
-    this.room.onMessage('bought', ({ name }) => { this.toast(`You got the ${name}!`, '#7dff3f'); this.audio.coin(true); });
+    this.room.onMessage('bought', ({ name }) => { this.toast(`You got the ${name}!`, '#7dff3f'); this.audio.coins(); });
     // shop / pets / index / rebirth results
     this.room.onMessage('notice', ({ text, ok }) => {
       this.toast(text, ok ? '#7dff3f' : '#ff5a5a');
@@ -1005,6 +1007,18 @@ export class Game {
     chased = mine === 'chase' || mine === 'alert';
     this.wasChased = chased;
     if (chased !== this.store.get().chased) this.store.set({ chased });
+    // the protector growls all through the chase, louder as it closes in (a few updates a second:
+    // each one also nudges the growl's pitch, so it keeps snarling instead of holding one note)
+    const now = performance.now();
+    if (chased || this.growling) {
+      if (!this.growlAt || now - this.growlAt > 450 || !chased) {
+        this.growlAt = now;
+        const c = this.chaser?.root?.position, p = this.player.body.pos;
+        const near = c ? 1 - Math.min(1, Math.hypot(p.x - c.x, p.z - c.z) / 140) : 0;
+        this.audio.setGrowl(chased ? 0.45 + 0.55 * near : 0);
+        this.growling = chased;
+      }
+    }
   }
 
   // sounds for what changed on me since last frame: an egg picked up, dropped on the pad, the lever

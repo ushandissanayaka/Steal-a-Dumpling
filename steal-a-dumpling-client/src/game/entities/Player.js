@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import { BloxityAvatar } from './BloxityAvatar.js';
 import { createNameTag } from './NameTag.js';
-import { PET_ITEM_SCALE, createItemMesh } from './Egg.js';
+import { PET_ITEM_SCALE } from './Egg.js';
 import { TrailRibbon } from './Trail.js';
 import { trailById } from '../../shared/progression.js';
+import { zoneAt } from '../../shared/gameData.js';
+import { DUMPLING_BOX_HEIGHT, createDumplingBox } from './EggNodes.js';
 
 const KNOCKBACK_SECONDS = 0.45;
 const JUMP_VELOCITY = 38;
 const TAG_HEIGHT = 5.9;
 const TREADMILL_JOG_SPEED = 22; // running on the belt (legs at a full run, not a jog)
-// The held egg sits on both hands, out in front of the chest (the character faces +Z).
-const HELD_EGG = new THREE.Vector3(0, 3.95, 2.9); // on top of the hands, a little in front of them
+// The stolen dumpling box is held up over the head in both hands (the character faces +Z).
+const HELD_EGG = new THREE.Vector3(0, 6.1, 0.15); // on the raised hands, over the head
+const HELD_BOX_WIDTH = 2.9;  // the box's height over the head (world units)
+const TAG_LIFT = 3.4;        // the name tag rises over the box while one is carried
 const HELD_EGG_SCALE = 1.05;
 const LIFT_SECONDS = 0.35; // the egg rises from the ground into the hands
 const SHATTER_SECONDS = 1.4; // hidden while the pieces fly, then...
@@ -63,11 +67,14 @@ class Character {
     }
     this.carriedGroup.clear();
     eggs.forEach((egg, i) => {
-      const mesh = createItemMesh(egg, HELD_EGG_SCALE * Math.min(1.4, egg.size || 1)); // the stolen pet
+      // the stolen dumpling's box, in the colours of the stage it was taken from
+      const mesh = createDumplingBox(Number.isFinite(egg.fz) ? zoneAt(egg.fz)?.id : 'forest');
+      mesh.scale.setScalar((HELD_BOX_WIDTH * Math.min(1.25, egg.size || 1)) / DUMPLING_BOX_HEIGHT);
       mesh.position.set((i - (eggs.length - 1) / 2) * 1.4, 0, 0);
       this.carriedGroup.add(mesh);
     });
     this.avatar.holding = eggs.length > 0;
+    if (this.tag) this.tag.position.y = TAG_HEIGHT + (eggs.length ? TAG_LIFT : 0);
     if (eggs.length > before) this.liftT = 0; // held E on it: it rises from the ground into the hands
   }
 
@@ -95,7 +102,36 @@ class Character {
     this.carriedGroup.visible = false;
   }
 
+  // Caught by a protector: knocked flat on the back where they land, lying there a few seconds, then
+  // springing back up on that very spot (no pieces: the whole character falls).
+  knockDown(seconds) {
+    this.downT = 0;
+    this.downFor = seconds;
+  }
+
+  updateDown(dt) {
+    if (this.downFor === undefined) return;
+    this.downT += dt;
+    const t = this.downT, total = this.downFor;
+    const FALL = 0.32, RISE = 0.5;
+    let tilt;
+    if (t < FALL) { const k = t / FALL; tilt = k * k; }                    // tipping over backwards
+    else if (t < total - RISE) tilt = 1 + Math.sin((t - FALL) * 9) * Math.exp(-(t - FALL) * 5) * 0.08; // a little bounce on landing
+    else tilt = Math.max(0, 1 - (t - (total - RISE)) / RISE);              // up again
+    this.avatar.root.rotation.x = -1.45 * tilt;
+    this.avatar.root.position.y = Math.sin(tilt * Math.PI / 2) * 0.55;    // (lying on the floor, not in it)
+    const up = t > total - RISE ? (t - (total - RISE)) / RISE : 0;
+    this.avatar.root.scale.setScalar(1 + Math.sin(up * Math.PI) * 0.12);    // a hop as they spring up
+    if (t >= total) {
+      this.avatar.root.rotation.x = 0;
+      this.avatar.root.position.y = 0;
+      this.avatar.root.scale.setScalar(1);
+      this.downFor = undefined;
+    }
+  }
+
   updateShatter(dt) {
+    this.updateDown(dt);
     if (!this.shatterT) return;
     this.shatterT = Math.max(0, this.shatterT - dt);
     if (this.shatterT > POP_SECONDS) return;

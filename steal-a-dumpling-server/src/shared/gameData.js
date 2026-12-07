@@ -159,7 +159,25 @@ export const RULES = {
   groundEggMs: 30_000,   // eggs dropped on the ground vanish if nobody picks them up in time
   shownPets: 12,
   giantRespawnMs: 90_000,
+  boxGrowMs: 30_000,     // a dumpling box placed in your frame grows this long before it can be opened
+  penBoxes: 6,           // boxes growing in a frame at once
+  caughtMs: 3_000,       // a caught player lies knocked down this long, then gets up on the spot
 };
+// Where a box may be set down in the frame (plot units): inside the pen, clear of its fence, and this
+// far from the other boxes.
+export const PEN_BOX = { margin: 14, gap: 20 };
+export function penBoxSpot(taken, rnd = Math.random) {
+  const { margin, gap } = PEN_BOX;
+  let best = null, bestGap = -1;
+  for (let i = 0; i < 40; i++) {
+    const x = PLOT.penMinX + margin + rnd() * (PLOT.penMaxX - PLOT.penMinX - margin * 2);
+    const z = (rnd() * 2 - 1) * (PLOT.penHalfZ - margin * 0.6);
+    const near = taken.reduce((m, b) => Math.min(m, Math.hypot(b.lx - x, b.lz - z)), Infinity);
+    if (near >= gap) return { lx: Math.round(x * 10) / 10, lz: Math.round(z * 10) / 10 };
+    if (near > bestGap) { bestGap = near; best = { lx: Math.round(x * 10) / 10, lz: Math.round(z * 10) / 10 }; }
+  }
+  return best;
+}
 
 // The weather changes every 5 minutes: snow, then a normal sunny day, then a rain storm, then snow again...
 // Day and night take turns, WEATHER.switchMs each. Before every change: freezeAt seconds before it
@@ -167,7 +185,7 @@ export const RULES = {
 // from wallAt seconds before it a dark wall closes the track's start, counting down to the change.
 export const WEATHER = { switchMs: 5 * 60_000, kinds: ['day', 'night'], freezeAt: 12, wallAt: 10 };
 
-export const RANGE = { pick: 11, pad: 11 * PLOT_SCALE, lever: 11 * PLOT_SCALE, hatch: 18 * PLOT_SCALE, shop: 30 };
+export const RANGE = { openBox: 14, pick: 11, pad: 11 * PLOT_SCALE, lever: 11 * PLOT_SCALE, hatch: 18 * PLOT_SCALE, shop: 30 };
 // a giant egg is stolen from beside it: its radius is about 3.2 * scale (see EggNodes.js)
 export const stealRange = (tree) => 9 + 7 * tree.scale;
 

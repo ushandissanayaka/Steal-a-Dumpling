@@ -8,7 +8,7 @@ import { loadProfile, getProfile, holdProfile, releaseProfile, carryGuestProgres
 import { hatchFromEggNode, hatchResult, shredResult } from '../game/economy.js';
 import {
   ANIMALS, ANIMAL_SPAWNS, EGGS, MAX_CLIENTS, PETS, PLOT, PLOTS, RANGE, RULES, SHOPS, STAGE_MS, STEAMER, TREES, WORLD,
-  RUN_PER_GAIN, ZONES, DECOR_TREES, animalRadius, animalSize, halfWidthAt, stealRange, inPen, onTreadmill, petIncome, plotToWorld, runGain, treadmillGain, treeHp, treeReward, walkSpeed, zoneAt,
+  PLOT_SCALE, RUN_PER_GAIN, ZONES, DECOR_TREES, penBoxSpot, animalRadius, animalSize, halfWidthAt, stealRange, inPen, onTreadmill, petIncome, plotToWorld, runGain, treadmillGain, treeHp, treeReward, walkSpeed, zoneAt,
 } from '../shared/gameData.js';
 import { AnimalState, GroundEgg, PlayerState, StartingPlaceState, TreeState } from './schema.js';
 import * as progress from '../game/progress.js';
@@ -29,10 +29,11 @@ const ANIMAL = {
   alertMs: 800,      // the "!" before it charges
   wanderSpeed: 7,     // (only to step back home, if ever pushed off it)
   leash: 160,        // gives up this far from home
-  graceMs: 2500,     // after a steal, no animal can steal from the same player again for this long
+  graceMs: 4500,     // after a catch, no animal can catch the same player again for this long (they lie knocked down 3 s)
   returnSpeed: 0.6,  // of its own speed (ANIMALS[type].speed), walking back home
   trailSpeed: 0.85,  // chasing a player fast enough for its stage: at most this much of their run speed
   catchSpeed: 1.2,   // chasing a player too slow for its stage: at least this much faster than them
+  stopped: 0.35,     // moving slower than this much of their run speed: standing still, and caught
 };
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -120,6 +121,7 @@ export class StartingPlaceRoom extends Room {
     on('pick', (_client, p, m) => this.pick(p, m.id));
     on('drop', (_client, p) => this.dropCarried(p));
     on('pad', (_client, p) => this.fillPad(p));
+    on('openBox', (_client, p, m) => this.openBox(p, Number(m.id)));
     on('lever', (client, p) => this.pullLever(client, p));
     on('hatch', (client, p) => this.hatch(client, p));
 
@@ -305,6 +307,7 @@ export class StartingPlaceRoom extends Room {
     p.trail = profile.trail || ''; // everyone sees your trail
     p.tread = (profile.treadLevel || 0) + 1; // everyone sees your treadmill level
     p.frame = (profile.frameLevel || 0) + 1; // and your frame level
+    this.syncBoxes(p, profile, now);
     const sessionId = this.sessionOf(p);
     const ends = this.stageEnds.get(sessionId);
     p.meta = progress.metaOf(profile, now, ends && p.stage === 'growing' ? ends - now : 0, { friendsHere: friends, serverOn, server: this.serverLeft(now) });
@@ -476,6 +479,8 @@ export class StartingPlaceRoom extends Room {
   // Pets earn cash; running on your own treadmill earns speed.
   everySecond() {
     const now = Date.now();
+    // the boxes growing in the frames count down (only sent when a number changes)
+    this.state.players.forEach((p) => { if (p.boxes !== '[]') this.syncBoxes(p, getProfile(p.userId), now); });
     this.eggRain(now);
     this.updateWeather(now);
     this.updateSteamer(now);
@@ -586,8 +591,16 @@ export class StartingPlaceRoom extends Room {
         c.ry = Math.atan2(p.x - c.x, p.z - c.z);
         if (now >= c.alertUntil) c.mood = 'chase';
       } else if (c.mood === 'chase') {
-        const escapes = p.speed >= (c.zone?.speed || 0);
         const run = walkSpeed(p.speed) * progress.perksOf(getProfile(p.userId), now).walk;
+        // how fast they really move (measured every half second): one who stands still or dawdles is
+        // caught, however fast they could run
+        if (!c.track) c.track = { x: p.x, z: p.z, at: now, moved: Infinity };
+        else if (now - c.track.at >= 500) {
+          c.track.moved = Math.hypot(p.x - c.track.x, p.z - c.track.z) / ((now - c.track.at) / 1000);
+          c.track.x = p.x; c.track.z = p.z; c.track.at = now;
+        }
+        const stopped = c.track.moved < run * ANIMAL.stopped;
+        const escapes = !stopped && p.speed >= (c.zone?.speed || 0);
         const speed = escapes ? Math.min(def.speed, run * ANIMAL.trailSpeed) : Math.max(def.speed, run * ANIMAL.catchSpeed);
         const d = this.moveToward(c, p.x, p.z, speed, dt);
         if (!escapes && d <= def.reach * Math.sqrt(animalSize(c.type))) this.catchThief(sessionId, p, c, now); // bigger animals reach further
@@ -816,19 +829,63 @@ export class StartingPlaceRoom extends Room {
 
   // Bringing what you carry to your own frame: a stolen pet goes straight into your pen (an old
   // plain egg, from before eggs hatched in the field, hatches there and then).
+  // The box set down at a random spot in the pen: a magic ring spreads over the floor round it and it
+  // grows for RULES.boxGrowMs; then its owner opens it (holding E beside it) and the dumpling comes out.
   fillPad(p) {
     // only inside your own frame's pen (not on its steps, the drop spot or anywhere else)
     if (!inPen(PLOTS[p.plot], p.x, p.z, REACH_MARGIN)) return;
     const carried = JSON.parse(p.carried);
     if (!carried.length) return;
-    const sessionId = this.sessionOf(p);
-    for (const item of carried) {
+    const profile = getProfile(p.userId);
+    const now = Date.now();
+    const client = this.clients.getById(this.sessionOf(p));
+    while (carried.length) {
+      if (profile.penBoxes.length >= RULES.penBoxes) {
+        client?.send('notice', { text: 'Your frame is full! Open a grown box first.', ok: false });
+        break;
+      }
+      const item = carried.shift();
       let pet = null;
       try { pet = item.pet ? JSON.parse(item.pet) : null; } catch { pet = null; }
       if (!pet || !PETS[pet.id]) pet = hatchResult(item.type, item.luck).pet;
-      this.givePet(sessionId, p, pet, EGGS[item.type]?.name || 'Dumpling');
+      const spot = penBoxSpot([...profile.penBoxes, { lx: PLOT.eggSpot.x, lz: PLOT.eggSpot.z }]); // (clear of the frame's own egg spot)
+      profile.penBoxes.push({
+        id: ++profile.boxSeq, type: item.type, size: item.size || 1, pet: JSON.stringify(pet),
+        zone: Number.isFinite(item.fz) ? zoneAt(item.fz)?.id || '' : '', ...spot, readyAt: now + RULES.boxGrowMs,
+      });
     }
-    p.carried = '[]';
+    p.carried = JSON.stringify(carried);
+    if (profile.tutorial === 'basics') profile.tutorial = 'sellShop'; // first box home: on to the shop tour
+    markDirty();
+    this.syncBoxes(p, profile, now);
+    this.refreshPets(p, profile); // (meta: the guide's new step)
+  }
+
+  // A grown box opened: the dumpling jumps out into the pen (and the reveal popup shows).
+  openBox(p, id) {
+    const profile = getProfile(p.userId);
+    const i = profile.penBoxes.findIndex((b) => b.id === id);
+    if (i < 0) return;
+    const box = profile.penBoxes[i];
+    const now = Date.now();
+    if (now < box.readyAt) return;
+    const at = plotToWorld(PLOTS[p.plot], box.lx, box.lz);
+    if (!near(p, at.x, at.z, RANGE.openBox * PLOT_SCALE)) return;
+    profile.penBoxes.splice(i, 1);
+    let pet = null;
+    try { pet = JSON.parse(box.pet); } catch { pet = null; }
+    if (!pet || !PETS[pet.id]) pet = hatchResult(box.type, 1).pet;
+    this.syncBoxes(p, profile, now);
+    if (profile.tutorial === 'openBox') profile.tutorial = 'done'; // the guide's box opened: on to the stages
+    this.givePet(this.sessionOf(p), p, pet, EGGS[box.type]?.name || 'Dumpling');
+  }
+
+  // What the frame's boxes look like to everyone (seconds left, not times: no clocks to agree on).
+  syncBoxes(p, profile, now = Date.now()) {
+    const json = JSON.stringify(profile.penBoxes.map((b) => ({
+      id: b.id, type: b.type, zone: b.zone, lx: b.lx, lz: b.lz, size: b.size, left: Math.max(0, Math.ceil((b.readyAt - now) / 1000)),
+    })));
+    if (json !== p.boxes) p.boxes = json;
   }
 
   pullLever(client, p) {

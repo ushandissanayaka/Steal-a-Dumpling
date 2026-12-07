@@ -10,6 +10,7 @@ import { FRAME, frameCash, framePrice, treadStep, treadmillPrice } from '../../s
 import { EGGS, FRAME_FLOOR, FRAME_RISE, FRAME_STAIRS, FRAME_STEP_HEIGHT, FRAME_STEPS, PLOT, PLOT_SCALE, RULES, STAGE_MS, TREAD_SIZE, TREADMILL_BELT, formatNumber } from '../../shared/gameData.js';
 import { createEgg, luckText } from './Egg.js';
 import { PetPen } from './PetDisplay.js';
+import { PenBoxes } from './PenBoxes.js';
 import { OwnerSign } from './OwnerSign.js';
 import { createGlow } from './Effects.js';
 
@@ -201,6 +202,7 @@ export class PlotView {
 
     this.labels = {};
     this.pens = new PetPen(this.group);
+    this.penBoxes = new PenBoxes(this.group, effects); // dumpling boxes growing in the frame
     // a pet placed from the hands lands in the frame with a burst of sparkles (no magic dust: the
     // frames' stages stay clear of it)
     this.pens.onPlaced = (x, y, z) => {
@@ -524,9 +526,12 @@ export class PlotView {
         from = { x: local.x, y: local.y, z: local.z, scale: held.scale / PLOT_SCALE };
         character.dropped = null;
       }
-      this.pens.sync(state ? parse(state.pets) : [], from);
+      // a dumpling from a box just opened jumps out of where the box stood
+      const opened = this.penBoxes.opened && performance.now() - this.penBoxes.opened.at < 3000 ? this.penBoxes.opened : null;
+      if (opened) this.penBoxes.opened = null;
+      this.pens.sync(state ? parse(state.pets) : [], from, opened);
     }
-    if (!state) this.pens.clear();
+    if (!state) { this.pens.clear(); this.penBoxes.clear(); } else this.penBoxes.sync(state.boxes || '[]', character);
 
     const metaJson = state?.meta || '{}';
     if (metaJson !== this.metaKey) {
@@ -662,6 +667,7 @@ export class PlotView {
       if (k >= 1) this.upgradeGlow.visible = false;
     }
     this.pens.update(dt);
+    this.penBoxes.update(dt);
     this.ownerSign.update(dt);
 
     const t = this.stageT;

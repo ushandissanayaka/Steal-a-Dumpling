@@ -4,7 +4,7 @@
 // the buyer's own cash (or snowflakes) and returns { ok, text } for a message to the player.
 // Most shop items can be bought as a gift for another player: the buyer pays, they get it.
 
-import { EGGS, MUTATIONS, PETS, PET_POOLS, dumplingIdFor, petIncome, pickWeighted, rollPet } from '../shared/gameData.js';
+import { EGGS, MUTATIONS, PETS, PET_POOLS, RULES, dumplingIdFor, petIncome, pickWeighted, rollPet } from '../shared/gameData.js';
 import {
   BUNDLE, CRATE_LUCK, DUST, DUST_PACKS, FEATURED, FREE_BOOST, FREE_GIFT, INDEX_AREAS, LIMITED, LUCK_PER_HATCH,
   MAX_PETS, MEGA_DEAL, MYSTERY_EGGS, OFFLINE, PASSES, POTIONS, POTION_MAX_MS, POTION_MS, POTION_ORDER, SLOTS,
@@ -41,6 +41,11 @@ export function normalizeProgress(profile, now = Date.now()) {
   profile.trails = (Array.isArray(profile.trails) ? profile.trails : []).filter((id) => trailById(id));
   if (!profile.trails.includes(profile.trail)) profile.trail = '';
   profile.locked = Array.isArray(profile.locked) ? profile.locked : [];
+  // dumpling boxes growing in the frame (kept while away: they go on growing)
+  profile.boxSeq = Number.isInteger(profile.boxSeq) ? profile.boxSeq : 0;
+  profile.penBoxes = (Array.isArray(profile.penBoxes) ? profile.penBoxes : [])
+    .filter((b) => b && Number.isInteger(b.id) && typeof b.type === 'string' && Number.isFinite(b.lx) && Number.isFinite(b.lz) && Number.isFinite(b.readyAt))
+    .slice(0, RULES.penBoxes);
   // the new-player guide: players who already have pets have done it (the Scythe Shop step is gone)
   if (profile.tutorial === 'axeShop') profile.tutorial = 'sellShop';
   if (!TUTORIAL_STEPS.includes(profile.tutorial)) profile.tutorial = profile.pets.length ? 'done' : 'basics';

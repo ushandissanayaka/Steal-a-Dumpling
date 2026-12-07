@@ -1,12 +1,88 @@
 // The game's own background tunes, played one after the other (MusicPlayer). 16 steps per bar,
 // notes are MIDI numbers, melody notes are [step, midi, length in steps].
-//   "Nest Raiders": the game's theme - a sneaky D minor verse (the heist) that breaks into a bright
-//                   F major chorus (the getaway). Marimba-like plucked lead, syncopated drums.
-//   "Egg Heist":    an upbeat, bouncy chiptune loop in C major.
+//   "Dumpling Dash":    the game's song - built like a real pop song (intro, verse, build-up, a big
+//                       chorus with a hook, an outro), fast (148 bpm) and bright in A major, with a
+//                       singing lead (a synth voice shaping vowels) and drums that change per section.
+//   "Dumpling Raiders": a sneaky D minor verse (the heist) that breaks into a bright F major chorus
+//                       (the getaway). Marimba-like plucked lead, syncopated drums.
+//   "Steamer Shuffle":  an upbeat, bouncy chiptune loop in C major.
 
 export const SONGS = [
   {
-    name: 'Nest Raiders',
+    name: 'Dumpling Dash',
+    bpm: 148,
+    lead: 'voice',
+    // intro (2) | verse: F#m D A E x2 (8) | build-up: D E C#m E (4) | chorus: A E F#m D x2 (8) | outro (2)
+    chords: [
+      {root: 45, tones: [61, 64, 69]}, // A - intro
+      {root: 40, tones: [59, 64, 68]}, // E - intro
+      {root: 42, tones: [61, 66, 69]}, // F#m - verse
+      {root: 38, tones: [62, 66, 69]}, // D - verse
+      {root: 45, tones: [61, 64, 69]}, // A - verse
+      {root: 40, tones: [59, 64, 68]}, // E - verse
+      {root: 42, tones: [61, 66, 69]}, // F#m - verse
+      {root: 38, tones: [62, 66, 69]}, // D - verse
+      {root: 45, tones: [61, 64, 69]}, // A - verse
+      {root: 40, tones: [59, 64, 68]}, // E - fill
+      {root: 38, tones: [62, 66, 69]}, // D - build
+      {root: 40, tones: [59, 64, 68]}, // E - build
+      {root: 37, tones: [61, 64, 68]}, // C#m - build
+      {root: 40, tones: [59, 64, 68]}, // E - roll
+      {root: 45, tones: [61, 64, 69]}, // A - chorus
+      {root: 40, tones: [59, 64, 68]}, // E - chorus
+      {root: 42, tones: [61, 66, 69]}, // F#m - chorus
+      {root: 38, tones: [62, 66, 69]}, // D - chorus
+      {root: 45, tones: [61, 64, 69]}, // A - chorus
+      {root: 40, tones: [59, 64, 68]}, // E - chorus
+      {root: 42, tones: [61, 66, 69]}, // F#m - chorus
+      {root: 38, tones: [62, 66, 69]}, // D - fill
+      {root: 45, tones: [61, 64, 69]}, // A - outro
+      {root: 40, tones: [59, 64, 68]}, // E - outro
+    ],
+    melody: [
+      [[0, 81, 2], [2, 80, 1], [3, 81, 1], [4, 83, 2], [6, 85, 2], [8, 81, 3], [11, 78, 1], [12, 76, 4]],
+      [[0, 80, 2], [2, 83, 2], [4, 88, 4], [8, 76, 2], [10, 80, 2], [12, 83, 4]],
+      [[0, 73, 2], [2, 73, 1], [3, 76, 1], [4, 78, 2], [6, 76, 2], [8, 73, 2], [10, 71, 2], [12, 69, 4]],
+      [[0, 74, 2], [2, 74, 1], [3, 78, 1], [4, 81, 2], [6, 78, 2], [8, 76, 4], [12, 74, 2], [14, 73, 2]],
+      [[0, 73, 2], [2, 76, 2], [4, 81, 2], [6, 80, 1], [7, 78, 1], [8, 76, 4], [12, 73, 2], [14, 76, 2]],
+      [[0, 80, 3], [3, 78, 1], [4, 76, 2], [6, 71, 2], [8, 76, 6]],
+      [[0, 73, 2], [2, 73, 1], [3, 76, 1], [4, 78, 2], [6, 81, 2], [8, 80, 2], [10, 78, 2], [12, 76, 4]],
+      [[0, 78, 2], [2, 81, 1], [3, 78, 1], [4, 74, 2], [6, 78, 2], [8, 81, 4], [12, 83, 2], [14, 81, 2]],
+      [[0, 81, 2], [2, 80, 2], [4, 78, 2], [6, 76, 2], [8, 73, 2], [10, 76, 2], [12, 81, 4]],
+      [[0, 80, 2], [2, 83, 2], [4, 80, 2], [6, 76, 2], [8, 80, 8]],
+      [[0, 78, 1], [2, 78, 1], [4, 78, 2], [6, 81, 2], [8, 78, 2], [10, 76, 2], [12, 74, 4]],
+      [[0, 80, 1], [2, 80, 1], [4, 80, 2], [6, 83, 2], [8, 80, 2], [10, 78, 2], [12, 76, 4]],
+      [[0, 76, 1], [2, 80, 1], [4, 85, 2], [6, 83, 2], [8, 80, 2], [10, 76, 2], [12, 80, 4]],
+      [[0, 83, 2], [2, 83, 2], [4, 85, 2], [6, 86, 2], [8, 88, 8]],
+      [[0, 81, 2], [2, 80, 1], [3, 81, 1], [4, 83, 2], [6, 85, 2], [8, 81, 3], [11, 78, 1], [12, 76, 4]],
+      [[0, 76, 2], [2, 80, 1], [3, 83, 1], [4, 88, 2], [6, 86, 2], [8, 83, 3], [11, 80, 1], [12, 83, 4]],
+      [[0, 85, 2], [2, 83, 1], [3, 85, 1], [4, 88, 2], [6, 85, 2], [8, 81, 3], [11, 78, 1], [12, 81, 4]],
+      [[0, 78, 2], [2, 81, 2], [4, 86, 2], [6, 85, 2], [8, 83, 2], [10, 81, 2], [12, 83, 4]],
+      [[0, 81, 2], [2, 80, 1], [3, 81, 1], [4, 83, 2], [6, 85, 2], [8, 81, 3], [11, 78, 1], [12, 76, 4]],
+      [[0, 76, 2], [2, 80, 1], [3, 83, 1], [4, 88, 2], [6, 86, 2], [8, 83, 3], [11, 80, 1], [12, 83, 4]],
+      [[0, 85, 2], [2, 88, 2], [4, 90, 2], [6, 88, 2], [8, 85, 2], [10, 83, 2], [12, 81, 2], [14, 83, 2]],
+      [[0, 86, 2], [2, 85, 2], [4, 83, 2], [6, 81, 2], [8, 81, 8]],
+      [[0, 81, 2], [2, 80, 1], [3, 81, 1], [4, 83, 2], [6, 85, 2], [8, 81, 3], [11, 78, 1], [12, 76, 4]],
+      [[0, 80, 2], [2, 83, 2], [4, 88, 4], [8, 76, 2], [10, 80, 2], [12, 83, 4]],
+    ],
+    // which drum pattern each bar plays (the song's sections sound different)
+    barDrums: ["intro", "intro", "verse", "verse", "verse", "verse", "verse", "verse", "verse", "fill", "build", "build", "build", "roll", "chorus", "chorus", "chorus", "chorus", "chorus", "chorus", "chorus", "fill", "outro", "outro"],
+    // the chorus and outro get the sparkly bell an octave up (every loop, not every other)
+    bright: [14,15,16,17,18,19,20,21,22,23],
+    // a shouted "hey!" on the last beat of the build-up and in the chorus
+    shouts: { 13: 12, 17: 12, 21: 12 },
+    patterns: {
+      intro: { k: [0, 8], s: [], h: [2, 6, 10, 14], o: [] },
+      verse: { k: [0, 7, 8, 10], s: [4, 12], h: [2, 6, 10, 14], o: [] },
+      fill: { k: [0, 8], s: [4, 10, 12, 13, 14, 15], h: [2, 6], o: [] },
+      build: { k: [0, 4, 8, 12], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], o: [] },
+      roll: { k: [0, 8], s: [0, 2, 4, 6, 8, 10, 12, 13, 14, 15], h: [], o: [] },
+      chorus: { k: [0, 4, 8, 12], s: [4, 12], h: [2, 6, 10, 14], o: [6, 14] },
+      outro: { k: [0, 4, 8, 12], s: [4, 12], h: [2, 6, 10, 14], o: [14] },
+    },
+  },
+  {
+    name: 'Dumpling Raiders',
     bpm: 124,
     lead: 'pluck',
     chords: [
@@ -44,7 +120,7 @@ export const SONGS = [
     },
   },
   {
-    name: 'Egg Heist',
+    name: 'Steamer Shuffle',
     bpm: 136,
     // one chord per bar: bass root and the chord tones for the offbeat stabs
     chords: [
