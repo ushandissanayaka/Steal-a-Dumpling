@@ -38,6 +38,34 @@ const ringFragment = /* glsl */ `
   }
 `;
 
+// At night an aurora rises from every glowing ring: a curtain of soft light streaks going up from it,
+// drifting round and shifting between the ring's colour, green and violet, fading out high up. It
+// follows the rings' night strength (uNight: 0 by day, lower on weak devices) and is not drawn by day.
+const auroraVertex = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+const auroraFragment = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uTime;
+  uniform float uNight;
+  uniform float uBands;
+  varying vec2 vUv;
+  void main() {
+    float h = vUv.y, a = vUv.x * 6.28318;
+    // light streaks that sway and drift round the ring
+    float streak = 0.5 + 0.5 * sin(a * uBands + uTime * 1.2 + sin(a * 3.0 - uTime * 0.6 + h * 2.5) * 1.8);
+    streak = streak * streak;
+    float shimmer = 0.75 + 0.25 * sin(uTime * 3.1 + a * 5.0 - h * 9.0);
+    float wave = 0.5 + 0.5 * sin(a * 2.0 - uTime * 0.8 + h * 3.0);
+    vec3 aurora = mix(vec3(0.25, 1.0, 0.65), vec3(0.65, 0.4, 1.0), wave);
+    vec3 col = mix(uColor, aurora, 0.25 + 0.6 * h);
+    float fade = (1.0 - h) * (1.0 - h) * smoothstep(0.0, 0.05, h);
+    float alpha = uNight * fade * (0.25 + 0.75 * streak) * shimmer * 0.85;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
 export function addGlowRing(scene, x, z, radius, color) {
   const inner = radius - 0.4, outer = radius + 3.5 * S;
   const uniforms = {
@@ -55,7 +83,24 @@ export function addGlowRing(scene, x, z, radius, color) {
   ring.position.set(x, 0.18, z);
   ring.renderOrder = 2;
   scene.add(ring);
-  return (time) => { uniforms.uTime.value = time; };
+  // the aurora curtain over it (shares the ring's colour, clock and night strength)
+  const height = 8 + radius * 1.5;
+  const aurora = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius + 1.5, radius + 0.5, height, 48, 1, true),
+    new THREE.ShaderMaterial({
+      uniforms: { ...uniforms, uBands: { value: Math.max(5, Math.round(radius * 0.7)) } },
+      vertexShader: auroraVertex, fragmentShader: auroraFragment,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    }),
+  );
+  aurora.position.set(x, height / 2 + 0.2, z);
+  aurora.renderOrder = 3;
+  aurora.visible = false;
+  scene.add(aurora);
+  return (time) => {
+    uniforms.uTime.value = time;
+    aurora.visible = RING_NIGHT.value > 0.02; // (nothing to draw by day)
+  };
 }
 
 // A string of light bulbs that chase along the given points.
@@ -265,10 +310,8 @@ export function addFusionMachine(scene, v, physics, x, z) {
   return (time) => { ring(time); bulbs(time); };
 }
 
-function boardTexture(title, color) {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = Math.round((512 * BOARD_HEIGHT) / BOARD_WIDTH);
+// rows: [{ name, value }] best first (value already written out); me: my name (my row shines)
+function drawBoard(c, title, color, rows = [], me = '') {
   const g = c.getContext('2d');
   g.fillStyle = '#030305';
   g.fillRect(0, 0, c.width, c.height);
@@ -276,20 +319,44 @@ function boardTexture(title, color) {
   g.fillStyle = color;
   g.fillRect(36, 128, c.width - 72, 4);
 
-  const rows = 10;
+  const count = 10;
   const top = 150;
-  const rowH = (c.height - top - 24) / rows;
+  const rowH = (c.height - top - 24) / count;
   const medals = ['#ffd24a', '#dfe5ec', '#f09a55'];
-  for (let i = 0; i < rows; i++) {
-    const y = top + i * rowH;
-    g.fillStyle = '#0d0f15';
+  for (let i = 0; i < count; i++) {
+    const y = top + i * rowH, mid = y + (rowH - 10) / 2;
+    const row = rows[i];
+    const mine = row && me && row.name === me;
+    g.fillStyle = mine ? '#1d2a14' : '#0d0f15';
     g.fillRect(24, y, c.width - 48, rowH - 10);
-    g.strokeStyle = 'rgba(255,255,255,0.09)';
-    g.lineWidth = 2;
+    g.strokeStyle = mine ? color : 'rgba(255,255,255,0.09)';
+    g.lineWidth = mine ? 3 : 2;
     g.strokeRect(24, y, c.width - 48, rowH - 10);
-    drawOutlinedText(g, `${i + 1}`, 72, y + (rowH - 10) / 2, { size: 40, fill: medals[i] || '#8e95a3', stroke: '#000000', strokeWidth: 2, font: FONT_UI });
+    drawOutlinedText(g, `${i + 1}`, 72, mid, { size: 40, fill: medals[i] || '#8e95a3', stroke: '#000000', strokeWidth: 2, font: FONT_UI });
+    if (!row) continue;
+    let name = row.name;
+    g.font = `700 32px ${FONT_UI}`;
+    while (name.length > 3 && g.measureText(name).width > 230) name = name.slice(0, -2);
+    if (name !== row.name) name = name.slice(0, -1) + '…';
+    g.textAlign = 'left';
+    drawOutlinedText(g, name, 112, mid, { size: 32, fill: mine ? '#ffffff' : '#e8ecf4', stroke: '#000000', strokeWidth: 2, font: FONT_UI, align: 'left' });
+    drawOutlinedText(g, row.value, c.width - 44, mid, { size: 32, fill: color, stroke: '#000000', strokeWidth: 2, font: FONT_UI, align: 'right' });
+    g.textAlign = 'center';
   }
-  return canvasTexture(c);
+}
+
+function boardTexture(title, color) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = Math.round((512 * BOARD_HEIGHT) / BOARD_WIDTH);
+  drawBoard(c, title, color);
+  const texture = canvasTexture(c);
+  // fill it in (and again whenever the lists change)
+  texture.userData.draw = (rows, me) => {
+    drawBoard(c, title, color, rows, me);
+    texture.needsUpdate = true;
+  };
+  return texture;
 }
 
 // The shining edge: a solid bright border, a soft halo on the wall around it, and
@@ -319,7 +386,7 @@ const glowFragment = /* glsl */ `
 // wall { axis: 'z' (a side wall, facing +x or -x) or 'x' (the front wall, facing +z), at: the wall's
 // inner face, facing: +1 / -1 }. Over each one a little striped awning juts out at an angle, in the
 // board's colour and white. baseY = the boards' bottom edge. Returns the glow uniforms (for uTime).
-export function addLeaderboards(scene, v, boards, { baseY }) {
+export function addLeaderboards(scene, v, boards, { baseY, views = [] }) {
   const centerY = baseY + BOARD_HEIGHT / 2;
   return boards.map(({ along, title, color, wall }) => {
     const side = wall.axis === 'z'; // on a side wall: the board runs along z
@@ -349,9 +416,11 @@ export function addLeaderboards(scene, v, boards, { baseY }) {
     group.position.set(side ? at(0) : along, centerY, side ? along : at(0));
     group.rotation.y = side ? (out > 0 ? Math.PI / 2 : -Math.PI / 2) : (out > 0 ? 0 : Math.PI);
     scene.add(group);
+    const texture = boardTexture(title, color);
+    views.push({ title, draw: texture.userData.draw }); // (Game fills the rows in)
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(BOARD_WIDTH, BOARD_HEIGHT),
-      new THREE.MeshBasicMaterial({ map: boardTexture(title, color) }),
+      new THREE.MeshBasicMaterial({ map: texture }),
     );
     face.position.z = 1.56;
     group.add(face);

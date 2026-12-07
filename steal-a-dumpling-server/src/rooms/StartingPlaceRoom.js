@@ -4,7 +4,7 @@
 
 import colyseus from 'colyseus';
 import { authenticateClient } from '../auth/legionAuth.js';
-import { loadProfile, getProfile, holdProfile, releaseProfile, carryGuestProgress, markDirty } from '../game/profiles.js';
+import { loadProfile, getProfile, holdProfile, releaseProfile, carryGuestProgress, markDirty, liveTop } from '../game/profiles.js';
 import { hatchFromEggNode, hatchResult, shredResult } from '../game/economy.js';
 import {
   ANIMALS, ANIMAL_SPAWNS, EGGS, MAX_CLIENTS, PETS, PLOT, PLOTS, RANGE, RULES, SHOPS, STAGE_MS, STEAMER, TREES, WORLD,
@@ -56,6 +56,8 @@ function normalizeProfile(profile) {
   if (!finite(profile.speed) || profile.speed < 5) profile.speed = 5;
   progress.normalizeProgress(profile);
 }
+
+const LEADERS_EVERY_MS = 10_000;
 
 export class StartingPlaceRoom extends Room {
   onCreate() {
@@ -302,6 +304,7 @@ export class StartingPlaceRoom extends Room {
     const friends = this.friendsHere(p);
     const serverOn = this.serverOn(now);
     p.income = Math.round(petIncome(equipped) * frameCash(profile.frameLevel) * progress.perksOf(profile, now, serverOn).cash * friendCashMult(friends));
+    profile.income = p.income; // (saved: the Most Cash/s leaderboard)
     p.cash = profile.cash;
     p.speed = profile.speed;
     p.trail = profile.trail || ''; // everyone sees your trail
@@ -477,6 +480,24 @@ export class StartingPlaceRoom extends Room {
   }
 
   // Pets earn cash; running on your own treadmill earns speed.
+  // The two leaderboards on the front wall: worked out every LEADERS_EVERY_MS and sent to everyone
+  // when they changed; anyone who just came in gets them at once.
+  updateLeaders(now) {
+    if (!this.leaders || now - this.leadersAt >= LEADERS_EVERY_MS) {
+      this.leadersAt = now;
+      const next = JSON.stringify({ income: liveTop('income'), stolen: liveTop('eggsStolen') });
+      if (next !== this.leaders) {
+        this.leaders = next;
+        this.leadersTo = new Set();
+      }
+    }
+    for (const client of this.clients) {
+      if (this.leadersTo.has(client.sessionId)) continue;
+      this.leadersTo.add(client.sessionId);
+      client.send('leaders', JSON.parse(this.leaders));
+    }
+  }
+
   everySecond() {
     const now = Date.now();
     // the boxes growing in the frames count down (only sent when a number changes)
@@ -484,6 +505,7 @@ export class StartingPlaceRoom extends Room {
     this.eggRain(now);
     this.updateWeather(now);
     this.updateSteamer(now);
+    this.updateLeaders(now);
     // the countdown shown in each empty nest until its new egg appears
     for (const [id, at] of this.treeRespawn) this.state.trees.get(id).back = Math.max(1, Math.ceil((at - now) / 1000));
     // everyone's playing cash: PASSIVE_CASH.amount every PASSIVE_CASH.everyMs
@@ -623,8 +645,15 @@ export class StartingPlaceRoom extends Room {
     const egg = carried.pop();
     p.carried = JSON.stringify(carried);
     if (egg) {
-      const { fx, fz, ...item } = egg;
-      this.spawnGroundEgg({ ...item, x: fx ?? c.home.x, z: fz ?? c.home.z, ox: p.x, oz: p.z });
+      const { fx, fz, tree, ...item } = egg;
+      // a box taken from a stage is back on its own spot at once (if that spot is still empty);
+      // anything else lands where it was picked up
+      const spot = tree && this.treeRespawn.has(tree) && this.state.trees.get(tree);
+      if (spot) {
+        this.treeRespawn.delete(tree);
+        spot.hp = treeHp(treeById.get(tree));
+        spot.back = 0;
+      } else this.spawnGroundEgg({ ...item, x: fx ?? c.home.x, z: fz ?? c.home.z, ox: p.x, oz: p.z });
     }
     c.mood = 'return';
     c.giveUpAt = now + 8000;
@@ -635,8 +664,8 @@ export class StartingPlaceRoom extends Room {
   isThief(p, brain, now) {
     if (!p || p.z > WORLD.lineZ) return false; // home free in the safe zone
     if (p.carried === '[]') return false; // not carrying (no JSON decode in this hot path)
-    // it chases you anywhere in its own forest, and gives up once you leave it
-    if (brain.zone ? p.z > brain.zone.maxZ || p.z < brain.zone.minZ : Math.hypot(p.x - brain.home.x, p.z - brain.home.z) > ANIMAL.leash) return false;
+    // a stage's protector chases you all the way to the safe zone (across the other stages too)
+    if (!brain.zone && Math.hypot(p.x - brain.home.x, p.z - brain.home.z) > ANIMAL.leash) return false;
     return now >= (this.grace.get(this.sessionOf(p)) || 0);
   }
 
@@ -784,7 +813,7 @@ export class StartingPlaceRoom extends Room {
     // comes after them at once (if their hands were somehow full it lands beside the egg)
     const carried = JSON.parse(p.carried);
     if (touched && carried.length < RULES.carryCap) {
-      carried.push({ type: egg.type, luck: egg.luck, size: egg.size || 1, pet: egg.pet, fx: egg.x, fz: egg.z });
+      carried.push({ type: egg.type, luck: egg.luck, size: egg.size || 1, pet: egg.pet, fx: egg.x, fz: egg.z, tree: tree.id }); // tree: its spot on the stage
       p.carried = JSON.stringify(carried);
       profile.eggsStolen = (profile.eggsStolen || 0) + 1;
       reportAdd('eggs_stolen', p.userId, 1);

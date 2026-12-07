@@ -281,7 +281,7 @@ export async function flushProfiles() {
 
 // ---------------------------------------------------------------- leaderboards (refreshed in the background)
 
-const tops = { cash: [], eggsStolen: [] };
+const tops = { cash: [], eggsStolen: [], income: [] };
 export async function refreshTop(limit = 9) {
   for (const field of Object.keys(tops)) {
     try {
@@ -293,6 +293,17 @@ export async function refreshTop(limit = 9) {
 }
 export function topProfiles(field) {
   return tops[field] || [];
+}
+// The in-game boards: the saved top list merged with everyone playing right now (their numbers live,
+// guests included), best first.
+export function liveTop(field, limit = 10) {
+  const best = new Map();
+  for (const t of tops[field] || []) if (t.name) best.set(t.name, t.value);
+  for (const p of cache.values()) {
+    const v = p[field] || 0;
+    if (v > 0 && p.displayName && v > (best.get(p.displayName) || 0)) best.set(p.displayName, v);
+  }
+  return [...best].map(([name, value]) => ({ name, value: Math.round(value) })).sort((a, b) => b.value - a.value).slice(0, limit);
 }
 
 // profiles of the players on this server (stat reporting)

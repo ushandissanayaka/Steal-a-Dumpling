@@ -177,7 +177,9 @@ export class InteractionSystem {
   // is only shown until the player has done it once ('steal', 'pick', 'pad', 'hatch', the shop tour,
   // 'zone:autumn'...). Done steps are kept on the server.
   updateGuide({ me, carried, pad, stage, nearestEgg, nearestDist, padSpot, penSpot, eggSpot, pos, plot }) {
-    const nearEgg = nearestEgg && nearestDist < NEAR_EGG_HINT;
+    // the guide never leads to the Dumpling Steamer's dumplings in the Starting Place: those are a
+    // free extra to find (E still grabs them), the guide sticks to the track
+    const nearEgg = nearestEgg && nearestDist < NEAR_EGG_HINT && nearestEgg.egg.src !== 'steamer' && nearestEgg.egg.z < WORLD.lineZ;
 
     // what the player did just now ticks steps off
     if (carried.length) { this.markDone('pick'); this.markDone('steal'); }

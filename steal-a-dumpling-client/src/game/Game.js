@@ -450,6 +450,13 @@ export class Game {
     });
     // the egg protector chasing ME (only I am told about it; nobody else sees it chase me)
     this.room.onMessage('chaser', (m) => this.onChaser(m));
+    // the two leaderboards on the front wall (the server sends them when they change)
+    this.room.onMessage('leaders', ({ income = [], stolen = [] }) => {
+      const me = this.me?.name || '';
+      const [cash, eggs] = this.world.leaderBoards || [];
+      cash?.draw(income.map((r) => ({ name: r.name, value: `${formatNumber(r.value)}/s` })), me);
+      eggs?.draw(stolen.map((r) => ({ name: r.name, value: formatNumber(r.value) })), me);
+    });
     this.room.onMessage('bought', ({ name }) => { this.toast(`You got the ${name}!`, '#7dff3f'); this.audio.coins(); });
     // shop / pets / index / rebirth results
     this.room.onMessage('notice', ({ text, ok }) => {

@@ -717,9 +717,9 @@ function addZoneDecor(v, glow) {
 }
 
 // Both leaderboards on the inner face of the front wall, facing south (towards the spawn).
-function addFrontLeaderboards(scene, v) {
+function addFrontLeaderboards(scene, v, views) {
   const wall = { axis: 'x', at: lineZ + WALL_BLOCK_DEPTH / 2, facing: 1 };
-  return addLeaderboards(scene, v, LEADERBOARDS.map(({ x, ...board }) => ({ ...board, along: x, wall })), { baseY: LEADERBOARD_BASE_Y });
+  return addLeaderboards(scene, v, LEADERBOARDS.map(({ x, ...board }) => ({ ...board, along: x, wall })), { baseY: LEADERBOARD_BASE_Y, views });
 }
 
 // The shining circle in the middle where every player appears: a golden ring with sweeping highlights
@@ -771,7 +771,8 @@ export function buildStartingPlace(scene, physics, effects) {
     addSpawnCircle(scene, SHOPS.spawn.x, SHOPS.spawn.z),
     addWhirlwinds(scene), // stage 4's spinning whirlwinds
   ];
-  const boardGlows = addFrontLeaderboards(scene, v);
+  const leaderBoards = [];
+  const boardGlows = addFrontLeaderboards(scene, v, leaderBoards);
   // the Dumpling Steamer and the Lucky Wheel, either side of the centre lane (the wheel turned to
   // face the lane and the spawn)
   const steamer = addDumplingSteamer(scene, physics, SHOPS.steamer.x, SHOPS.steamer.z);
@@ -793,5 +794,5 @@ export function buildStartingPlace(scene, physics, effects) {
   smoke.build();
   // what moves in the last stages (PC fans, canal mist, falling leaves, the giant on the end wall)
   const lateFx = addLateStageFx(scene, { wallTop: FOREST_WALL_HEIGHT });
-  return { trees, plots, smoke, boardGlows, shine, chunks, steamer, wheel, lateFx };
+  return { trees, plots, smoke, boardGlows, leaderBoards, shine, chunks, steamer, wheel, lateFx };
 }

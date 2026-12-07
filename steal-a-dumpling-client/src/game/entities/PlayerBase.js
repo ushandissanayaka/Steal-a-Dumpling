@@ -54,7 +54,7 @@ const BELT_LOW = new THREE.Vector3(12.4, 1.2, PLOT.pad.z);
 const BELT_HIGH = new THREE.Vector3(6.4, 4.2, PLOT.pad.z);
 const LAUNCH_PEAK = 18;
 const LAUNCH_FROM = new THREE.Vector3(PLOT.pad.x, 1.5, PLOT.pad.z); // new eggs pop up from the drop pad
-const PEN_GAP_EDGE = 13; // the front fence starts this far from the middle, leaving a wide way in (plot units; the pen is narrow)
+const PEN_GAP_EDGE = 16; // the front fence starts this far from the middle, leaving a wide way in (plot units)
 // up to 6 eggs on the pad (Egg Crate and rebirths make room for more than 2)
 const PAD_SLOTS = [[0, -3], [0, 3], [-4.5, -3], [-4.5, 3], [4.5, -3], [4.5, 3]].map(([x, z]) => new THREE.Vector3(PLOT.pad.x + x, PAD_TOP, PLOT.pad.z + z));
 const RIDE_SECONDS = 1.5;
@@ -467,7 +467,7 @@ export class PlotView {
 
     // a see-through green column in the middle of the pen, shown while you carry a pet home: the pet
     // can only be placed inside the pen
-    const size = 22;
+    const size = 30;
     this.padGlow = new THREE.Mesh(new THREE.BoxGeometry(size, 7, size), new THREE.MeshBasicMaterial({
       color: '#3dff6a', transparent: true, opacity: 0.3, depthWrite: false,
     }));
