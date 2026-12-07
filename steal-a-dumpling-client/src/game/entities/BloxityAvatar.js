@@ -89,7 +89,7 @@ const AX_Z = new THREE.Vector3(0, 0, 1);
 
 const PUNCH_SECONDS = 0.22;
 const TOOL_OUT_SECONDS = 1.1; // how long the tool stays in the hand after a swing before going back on the back
-const HOLD_ARM_ANGLE = -1.57; // both arms stretched straight out in front, the egg resting on top
+const HOLD_ARM_ANGLE = -2.95; // both arms raised straight up, the dumpling box held over the head
 const HOLD_BLEND_SPEED = 7;
 const TOOL_CARRY_ANGLE = -1.25; // radians: the held tool tipped from pointing forward to nearly upright
 const TOOL_DROP_SPEED = 40;     // into the striking pose (fast, the swing is short)

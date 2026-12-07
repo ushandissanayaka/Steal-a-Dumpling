@@ -363,7 +363,9 @@ export const adCashAmount = (income) => Math.round(Math.max(AD_CASH.min, (income
 // The new-player guide: steal a giant egg and place its pet in your frame (basics), visit the shops,
 // run on the treadmill, then 'done' (after which the guide points at the furthest stage the
 // player is fast enough for).
-export const TUTORIAL_STEPS = ['basics', 'treadmill', 'sellShop', 'trailsShop', 'treadRun', 'done'];
+// The new-player guide, in order: steal a box and set it down in your frame (basics), visit the shops
+// and the leaderboards, run on the treadmill, open the grown box, then on to the stages.
+export const TUTORIAL_STEPS = ['basics', 'treadmill', 'sellShop', 'trailsShop', 'spinShop', 'leaderboard', 'treadRun', 'openBox', 'done'];
 export const TREAD_RUN_SECONDS = 20; // the guide's treadmill step: stay on it this long
 export const TUTORIAL_TREADMILL_SECONDS = 20;
 

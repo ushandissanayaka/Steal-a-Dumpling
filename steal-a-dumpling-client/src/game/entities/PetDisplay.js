@@ -766,7 +766,7 @@ export class PetPen {
 
   // pets: the equipped pets. Pets already shown stay where they are; a new one is placed from the
   // owner's hands (from: { x, y, z, scale } in plot units) or, without that, hops out of the egg spot.
-  sync(pets, from = null) {
+  sync(pets, from = null, popAt = null) {
     const keys = pets.map(petKey);
     const key = keys.join(',');
     if (key === this.ids) return;
@@ -785,6 +785,7 @@ export class PetPen {
       let start;
       if (first) start = randomPenSpot(framePetSize(pet));
       else if (from) start = { ...from, place: true };
+      else if (popAt) { start = { x: popAt.x, z: popAt.z, pop: true }; popAt = null; } // out of an opened box
       else start = { x: PLOT.eggSpot.x, z: PLOT.eggSpot.z, pop: true };
       next.push({ key: keys[i], pet: new Pet(pet, this.parent, start, start.place ? this.onPlaced : null) });
       if (start.place) from = null; // only one pet comes out of the hands
