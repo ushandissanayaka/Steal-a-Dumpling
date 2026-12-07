@@ -134,9 +134,18 @@ const CHIP_LIFE = 1.6;   // seconds before a chip is gone
 const CHIP_FADE = 0.4;   // it fades out over the last part of that
 const MAX_CHIPS = { low: 30, medium: 60, high: 110, ultra: 160 };
 
+// Magic rings rippling out over the ground where the player lands from a jump: thin glowing rings
+// in the sparkle colours, one after another, growing fast then slowing, fading as they spread.
+let ringGeometry = null;
+const RING_LIFE = 0.75;   // seconds each ring lasts
+const RING_GAP = 0.09;    // seconds between one ring and the next
+const RING_REACH = 9;     // how far the biggest ring spreads (world units, for a full-height landing)
+const MAX_RINGS = 24;
+
 export class Effects {
   constructor(scene) {
     this.scene = scene;
+    this.rings = [];
     this.items = [];
     this.chips = [];
     this.maxChips = MAX_CHIPS.high;
@@ -273,8 +282,57 @@ export class Effects {
     }
   }
 
+  // Magic rings rippling out over the ground at position (the landing spot); strength 0..1 is how
+  // hard the landing was (bigger, brighter rings for a bigger fall).
+  magicRings(position, strength = 1) {
+    ringGeometry ??= new THREE.RingGeometry(0.82, 1, 64).rotateX(-Math.PI / 2);
+    const count = this.magic < 0.5 ? 2 : 3;
+    const offset = Math.random() * DUST_COLORS.length;
+    for (let i = 0; i < count; i++) {
+      if (this.rings.length >= MAX_RINGS) this.removeRing(0);
+      const material = new THREE.MeshBasicMaterial({
+        color: DUST_COLORS[Math.floor(offset + i) % DUST_COLORS.length],
+        transparent: true, opacity: 0, depthWrite: false,
+        blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(ringGeometry, material);
+      mesh.position.set(position.x, position.y + 0.12 + i * 0.02, position.z); // (just off the floor)
+      mesh.scale.setScalar(0.01);
+      mesh.renderOrder = 3;
+      this.scene.add(mesh);
+      this.rings.push({
+        mesh, age: -i * RING_GAP, strength,
+        reach: RING_REACH * (0.6 + 0.4 * strength) * (1 - i * 0.18),
+      });
+    }
+    // a little puff of sparkles from the middle as it lands
+    this.magicDust(new THREE.Vector3(position.x, position.y + 0.4, position.z), 6 + 6 * strength, 1.5, 6);
+  }
+
+  removeRing(i) {
+    const ring = this.rings[i];
+    this.scene.remove(ring.mesh);
+    ring.mesh.material.dispose();
+    this.rings.splice(i, 1);
+  }
+
+  updateRings(dt) {
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const ring = this.rings[i];
+      ring.age += dt;
+      if (ring.age < 0) continue; // (waiting its turn)
+      const k = Math.min(1, ring.age / RING_LIFE);
+      const grow = 1 - (1 - k) ** 3; // shoots out, then slows
+      ring.mesh.scale.setScalar(0.4 + ring.reach * grow);
+      // flashes in, then fades as it spreads
+      ring.mesh.material.opacity = Math.min(1, k * 10) * (1 - k) ** 1.5 * (0.55 + 0.45 * ring.strength);
+      if (k >= 1) this.removeRing(i);
+    }
+  }
+
   update(dt) {
     this.updateChips(dt);
+    this.updateRings(dt);
     for (let i = this.items.length - 1; i >= 0; i--) {
       const item = this.items[i];
       item.age += dt;

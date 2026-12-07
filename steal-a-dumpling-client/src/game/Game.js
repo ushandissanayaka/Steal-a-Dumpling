@@ -1261,6 +1261,10 @@ export class Game {
       this.input.update();
       this.player.update(dt, this.input, this.camController.yaw, this.physics);
       if (this.player.justJumped) { this.player.justJumped = false; this.audio.jump(); }
+      if (this.player.justLanded) {
+        this.effects.magicRings(this.player.body.pos, this.player.justLanded);
+        this.player.justLanded = 0;
+      }
     });
     safe('sparkles', () => this.runSparkles());
     safe('camera', () => {
