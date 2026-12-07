@@ -10,6 +10,13 @@ import { createItemMesh } from './Egg.js';
 import { SLAM_AT, animateRig, createRig, hasRig } from './GuardRigs.js';
 import { glowMap } from './Effects.js';
 
+// The protectors' jelly hops (AnimalView.updateJellyHop)
+const JELLY_CHASE_HOPS = 1.9;  // hops a second while chasing
+const JELLY_WALK_HOPS = 1.5;   // ...and while just walking about
+const JELLY_GROUND = 0.22;     // the part of each hop spent on the ground
+const JELLY_STIFFNESS = 300;   // how quickly the jelly wobbles
+const JELLY_DAMPING = 9;       // how quickly the wobble settles
+
 // Fire breathed from a guard's mouths (the three-headed dragon): puffs born at each mouth, shooting
 // out the way the head points, spreading and rising, yellow to orange to dark red, fading by alpha
 // (ordinary blending, so they stay orange against a bright sky). Breathes now and then while calm,
@@ -489,6 +496,42 @@ export class AnimalView {
     }
   }
 
+  // The protector goes along in springy hops: it shoots up stretched a little taller, rounds out at
+  // the top of the hop and stretches again on the way down. It never squashes flat on the ground (it
+  // keeps its normal shape there). Big bounds while chasing, small ones while walking.
+  updateJellyHop(dt) {
+    const chase = this.mood === 'chase';
+    const amount = chase ? 1 : this.move * 0.55;    // how hard it bounces (0 = standing still)
+    const rate = chase ? JELLY_CHASE_HOPS : JELLY_WALK_HOPS + Math.min(0.8, this.speed * 0.02);
+    const before = this.hopP || 0;
+    this.hopP = (before + dt * rate) % 1;
+    const p = this.hopP;
+    let height = 0, want;
+    if (p < JELLY_GROUND) {
+      want = 0; // on the ground: its normal shape, not squashed
+    } else {
+      // in the air: stretched while going fast up or down, round at the top
+      const q = (p - JELLY_GROUND) / (1 - JELLY_GROUND);
+      height = 4 * q * (1 - q);
+      want = Math.abs(1 - 2 * q) * 0.24 * amount;
+      if (q < 0.12 && amount > 0.15) this.jellyV = Math.max(this.jellyV || 0, 3.5 * amount); // boing off the floor
+    }
+    this.body.position.y = height * this.height * (chase ? 0.34 : 0.14) * amount;
+    // the jelly spring chases that shape, overshooting into a wobble
+    let s = this.jellyS || 0, v = this.jellyV || 0;
+    const h = Math.min(dt, 1 / 30) / 2;
+    for (let i = 0; i < 2; i++) {
+      v += (-JELLY_STIFFNESS * (s - want) - JELLY_DAMPING * v) * h;
+      s += v * h;
+    }
+    s = Math.max(0, Math.min(0.55, s)); // (stretched taller only, never flattened)
+    if (s === 0 && v < 0) v = 0;
+    this.jellyS = s;
+    this.jellyV = v;
+    const sy = 1 + s, sxz = 1 / Math.sqrt(sy); // (the same amount of jelly, just pushed about)
+    this.mesh.scale.set(this.baseScale * sxz, this.baseScale * sy, this.baseScale * sxz);
+  }
+
   update(dt) {
     const before = this.root.position.clone();
     if (this.root.position.distanceTo(this.target) > 40) this.root.position.copy(this.target);
@@ -503,20 +546,8 @@ export class AnimalView {
     const moving = Math.min(1, this.speed / 6);
     this.move = (this.move || 0) + (moving - (this.move || 0)) * Math.min(1, dt * 6);
     const alertT = this.slams && this.mood === 'alert' ? (performance.now() - this.alertAt) / 1000 : null;
-    if (this.limbs) {
-      animateRig(this.limbs, this.t, this.move, this.mood === 'chase', this.time, alertT);
-      this.body.position.y = Math.abs(Math.sin(this.t)) * 0.35 * this.move;
-      // chasing: it bounds after the thief in big springy hops, squashing as it lands
-      if (this.mood === 'chase') {
-        const hop = Math.abs(Math.sin(this.time * 6.5));
-        this.body.position.y = hop * this.height * 0.28;
-        const squash = 1 - (1 - hop) ** 4 * 0.14;
-        this.mesh.scale.set(this.baseScale / Math.sqrt(squash), this.baseScale * squash, this.baseScale / Math.sqrt(squash));
-      } else if (this.mesh.scale.y !== this.baseScale) this.mesh.scale.setScalar(this.baseScale);
-    } else {
-      const hop = this.speed > 0.5 ? Math.abs(Math.sin(this.t)) * Math.min(1.6, 0.25 + this.speed * 0.03) : 0;
-      this.body.position.y = hop;
-    }
+    if (this.limbs) animateRig(this.limbs, this.t, this.move, this.mood === 'chase', this.time, alertT);
+    this.updateJellyHop(dt);
     this.body.rotation.x = this.mood === 'chase' ? 0.12 : 0;
     if (alertT !== null) {
       // rearing up as the trunk rises, then dropping forward as it slams down
@@ -529,7 +560,7 @@ export class AnimalView {
       if (!this.slammed && alertT >= SLAM_AT + 0.08) {
         this.slammed = true;
         // where the trunk hits: in front of it
-        const reach = 7 * this.mesh.scale.x;
+        const reach = 7 * this.baseScale;
         const ry = this.root.rotation.y;
         AnimalView.onSlam?.(this, this.root.position.x + Math.sin(ry) * reach, this.root.position.z + Math.cos(ry) * reach);
       }

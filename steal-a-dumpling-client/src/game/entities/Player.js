@@ -216,7 +216,12 @@ export class LocalPlayer extends Character {
       this.body.grounded = false;
     }
 
+    const wasGrounded = this.body.grounded, fallSpeed = -this.body.vel.y;
     physics.step(this.body, dt);
+    // came down onto the ground from a jump or a fall: Game shows magic rings on the spot
+    if (!wasGrounded && this.body.grounded && fallSpeed > 12 && this.downFor === undefined) {
+      this.justLanded = Math.min(1, fallSpeed / JUMP_VELOCITY);
+    }
     if (len > 0.05) this.ry = lerpAngle(this.ry, Math.atan2(wx, wz), 1 - Math.exp(-dt * 14));
 
     let speed = Math.hypot(this.body.vel.x, this.body.vel.z);
